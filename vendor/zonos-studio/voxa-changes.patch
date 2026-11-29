@@ -1,0 +1,37 @@
+--- a/studio/vite.config.ts
++++ b/studio/vite.config.ts
+@@ -100,7 +100,7 @@
+     ? Object.fromEntries(['/v1', '/v2'].map((p) => [p, { target, changeOrigin: true, secure: true }]))
+     : undefined;
+   return {
+-    base: '/',
++    base: '/static/zonos-studio-a50e141/',
+     plugins: [preact(), webEngine(), cleanOutDir(['web-engine']), serviceWorker('studio')],
+     build: {
+       outDir: 'dist',
+--- a/studio/src/main.tsx
++++ b/studio/src/main.tsx
+@@ -9,10 +9,5 @@
+ 
+ render(<App />, document.getElementById('app')!);
+ 
+-// The build's /sw.js (vite.config.ts serviceWorker()); the dev server has none. A failed registration leaves the app
+-// as it is: online only.
+-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+-  addEventListener('load', () => {
+-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+-  });
+-}
++// Voxa: no service worker. The upstream build registers /sw.js with scope '/', which on voxavocals.com would take
++// over every Voxa page; the studio runs online only here.
+--- a/studio/src/lib/web-engine.ts
++++ b/studio/src/lib/web-engine.ts
+@@ -28,7 +28,7 @@
+ }
+ 
+ export const engineUrl =
+-  new URLSearchParams(location.search).get('engine') || import.meta.env.VITE_ZONOS_WEB_ENGINE || '/web-engine/engine.js';
++  new URLSearchParams(location.search).get('engine') || import.meta.env.VITE_ZONOS_WEB_ENGINE || `${import.meta.env.BASE_URL}web-engine/engine.js`;
+ 
+ let engineModule: Promise<WebEngineModule> | null = null;
+ const loadWebEngine = (): Promise<WebEngineModule> => (engineModule ??= import(/* @vite-ignore */ engineUrl));

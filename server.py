@@ -139,6 +139,8 @@ POCKET_WASM_DIR = 'pocket-tts-wasm-4ac4680'  # vendor/pocket-tts-wasm, copied in
 SMOLLER_DIR = 'smollertts-a4b7e51'  # scripts/build_smoller.py: SmollerTTS's own browser runtime
 # ZONOS3 Mini's WebGPU engine (vendor/zonos3-web); its ~1 GB of weights load from Hugging Face.
 ZONOS_WEB_DIR = 'zonos3-web-a50e141'
+# Zyphra's Zonos Voice Studio (MIT), built with this base path (vendor/zonos-studio/SOURCE.txt); served at /studio inside a Voxa page.
+ZONOS_STUDIO_DIR = 'zonos-studio-a50e141'
 # Pocket TTS (Kyutai, CC-BY-4.0) in six languages runs on a Candle WebAssembly build of
 # idle-intelligence/tts-web (vendor/pocket-tts-wasm); its weights and voices load from Hugging
 # Face. Kale TTS nano (Apache-2.0) adds ten English voices, also from Hugging Face.
@@ -149,7 +151,9 @@ STATIC_TYPES = {'.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascrip
                 '.json': 'application/json', '.css': 'text/css; charset=utf-8',
                 '.onnx': 'application/octet-stream', '.bin': 'application/octet-stream',
                 '.zip': 'application/zip', '.whl': 'application/zip', '.lex': 'application/octet-stream',
-                '.tsv': 'text/tab-separated-values; charset=utf-8', '.txt': 'text/plain; charset=utf-8'}
+                '.tsv': 'text/tab-separated-values; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+                '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png',
+                '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.patch': 'text/plain; charset=utf-8'}
 ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
              'Cross-Origin-Embedder-Policy': 'require-corp'}
 # Pages and scripts served from web/, all cross-origin isolated. {{NAME}} placeholders in them
@@ -162,7 +166,7 @@ WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
              '/podcast': 'podcast.html', '/player': 'player.html', '/integrations': 'integrations.html', '/storage': 'storage.html', '/shows': 'shows.html', '/stats': 'stats.html', '/claude': 'integrations.html', '/podcast.js': 'podcast.js', '/preview.js': 'preview.js',
              '/listen': 'listen.html', '/listen.js': 'listen.js', '/manifest.webmanifest': 'manifest.webmanifest',
-             '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio.js': 'zonos-studio.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',
+             '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio-gate.js': 'zonos-studio-gate.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',
              '/tiny-voca-text.js': 'tiny-voca-text.js', '/tiny-voca-worker.js': 'tiny-voca-worker.js',
              '/supertonic-worker.js': 'supertonic-worker.js', '/pocket-worker.js': 'pocket-worker.js',
              '/kale-worker.js': 'kale-worker.js', '/kokoro-worker.js': 'kokoro-worker.js'}
@@ -194,7 +198,7 @@ def web_values():
             'PODCAST_VERSION': version('podcast.js'), 'PREVIEW_VERSION': version('preview.js'),
             'LISTEN_VERSION': version('listen.js'), 'LITE_VERSION': version('lite.js'),
             'HOJO_DIR': HOJO_DIR, 'TINYVOCA_DIR': TINYVOCA_DIR, 'ORT_VERSION': ORT_VERSION,
-            'SUPERTONIC_DIR': SUPERTONIC_DIR, 'KALE_DIR': KALE_DIR, 'POCKET_WASM_DIR': POCKET_WASM_DIR, 'ZONOS_WEB_DIR': ZONOS_WEB_DIR,
+            'SUPERTONIC_DIR': SUPERTONIC_DIR, 'KALE_DIR': KALE_DIR, 'POCKET_WASM_DIR': POCKET_WASM_DIR, 'ZONOS_WEB_DIR': ZONOS_WEB_DIR, 'ZONOS_STUDIO_DIR': ZONOS_STUDIO_DIR,
             'FREE_DAILY': f'{FREE_DAILY_CHARS:,}', 'PAID_DAILY': f'{PAID_DAILY_CHARS:,}',
             'PODCAST_MINUTES_FREE': str(PODCAST_MAX_MINUTES['free']),
             'PODCAST_MINUTES_PAID': str(PODCAST_MAX_MINUTES['paid']),

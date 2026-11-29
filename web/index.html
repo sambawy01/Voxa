@@ -256,10 +256,6 @@ async function zonosPanelFor(v){
         current:()=>ZVOICE,
         call:(path,init,status)=>LITE_ENGINES.zonosCall(ZVOICE, path, init, status),
         replace:(from,to)=>{ const i=ta.value.indexOf(from); if(i<0) return false; ta.setRangeText(to, i, i+from.length, 'end'); ta.dispatchEvent(new Event('input')); return true; },
-        onCast:({name,state})=>{
-          const base=ZVOICE.id, l=Z.loadList(Z.CAST_KEY).filter(c=>c.name!==name);
-          l.push({name, voice:base, state}); Z.saveList(Z.CAST_KEY,l);
-        },
         onSave:({name,state})=>{
           const base=ZVOICE.mine?mineLoad().find(m=>m.id===ZVOICE.id).base:ZVOICE.id;
           const l=mineLoad(); l.push({id:'my-'+Date.now().toString(36), name, base, state}); mineSave(l);

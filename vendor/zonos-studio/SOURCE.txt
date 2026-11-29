@@ -1,0 +1,17 @@
+Zonos Voice Studio (the UI): studio/ of https://github.com/Zyphra/ZONOS3-Mini (MIT, see LICENSE.txt; Copyright (c) 2026
+Zyphra, Inc.), commit a50e14117d99181ba7f28047b451ba03ba1a09a9. Third-party libraries bundled in it: THIRD-PARTY.txt.
+
+Built from that source with three changes, shown in voxa-changes.patch:
+  1. base path /static/zonos-studio-a50e141/ (it is served from Voxa's /static route, not from a site root);
+  2. no service worker (upstream registers /sw.js with scope "/", which would take over every Voxa page);
+  3. the default engine path follows that base path. Voxa passes ?engine= pointing at the engine it already ships
+     (vendor/zonos3-web, byte-identical to the upstream studio/dist/web-engine), and ?models= pointing at the pinned
+     Hugging Face weights, so neither the engine nor the ~1 GB of weights are duplicated here.
+
+Build:
+  pnpm install --frozen-lockfile --filter zonos-voice-studio...   (repo root, with .pnpmfile.cjs)
+  cd studio && pnpm build
+then drop dist/web-engine, dist/sw.js, dist/index.html and dist/lite.html (not used by Voxa).
+
+The studio runs entirely in the visitor's browser (WebGPU); nothing is sent to Voxa. It keeps projects, including
+recordings the visitor uses, in the browser's own storage (IndexedDB).

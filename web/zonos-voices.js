@@ -1,8 +1,6 @@
-// What ZONOS3 users keep on this device (localStorage): saved voices, the cast, and Studio projects.
+// What ZONOS3 users keep on this device (localStorage): saved voices.
 // Settings only; a cloned clip or a speaker file is never stored.
 export const MINE_KEY = 'voxa-zonos-voices';
-export const CAST_KEY = 'voxa-zonos-cast';
-export const PROJECTS_KEY = 'voxa-zonos-projects';
 
 export function loadList(key) {
   try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }

@@ -240,12 +240,7 @@ export function mountZonosPanel(root, hooks) {
         const { spans, ...keep } = state; // eslint-disable-line no-unused-vars
         hooks.onSave({ name, state: JSON.parse(JSON.stringify({ ...keep, spans: [] })) });
         status.textContent = `Saved "${name}".`;
-      }), btn('Add to cast', () => {
-        const name = saveName.value.trim() || hooks.current().name;
-        const { spans, ...keep } = state; // eslint-disable-line no-unused-vars
-        hooks.onCast({ name, state: JSON.parse(JSON.stringify({ ...keep, spans: [] })) });
-        status.textContent = `Added "${name}" to the cast. Open the Studio to write a scene.`;
-      }, 'small ghost')), el('p', { className: 'hint' }, el('a', { href: '/studio', textContent: 'Open the Studio: edit speech, direct a cast →' })), deleteBtn));
+      })), el('p', { className: 'hint' }, el('a', { href: '/studio', textContent: 'Open the Studio: design voices, direct a cast, edit speech →' })), deleteBtn));
   }
   let blendEls = null, liveEl = null;
   const sampEls = new Map();

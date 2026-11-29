@@ -689,6 +689,48 @@ class LiteFilesTest(ServerTestCase):
             with self.subTest(path):
                 self.assertEqual(self.req(path)[0], 404)
 
+    def test_zyphra_studio_is_served_under_its_own_base_path(self):
+        """The vendored Zonos Voice Studio (MIT) works from /static, never from a site root, with no service worker."""
+        import shutil
+        root = os.path.join(os.path.dirname(__file__), '..', 'vendor', 'zonos-studio')
+        shutil.copytree(root, os.path.join(self.tmp.name, server.ZONOS_STUDIO_DIR))
+        base = f'/static/{server.ZONOS_STUDIO_DIR}/'
+        code, headers, body = self.req(base + 'studio.html')
+        self.assertEqual(code, 200)
+        self.assertTrue(headers['Content-Type'].startswith('text/html'))
+        self.assertEqual(headers['Cross-Origin-Embedder-Policy'], 'require-corp')
+        page = body.decode()
+        refs = re.findall(r'(?:src|href)="(/[^"]+)"', page)
+        self.assertTrue(refs)
+        for ref in refs:
+            with self.subTest(ref):
+                self.assertTrue(ref.startswith(base), 'a root-level path would collide with a Voxa page')
+                self.assertEqual(self.req(ref)[0], 200)
+        # the code and the styles: nothing at a root, and no service worker for the whole site
+        for ref in re.findall(r'/static/[^"\']+/assets/[^"\']+\.(?:js|css)', page):
+            _, _, asset = self.req(ref)
+            text = asset.decode('utf-8', 'replace')
+            self.assertNotIn('serviceWorker.register', text, ref)
+            for bad in ('"/assets/', '"/web-engine/', '"/sw.js"'):
+                self.assertNotIn(bad, text, ref)
+        for name, needle in (('LICENSE.txt', 'MIT License'), ('THIRD-PARTY.txt', 'OFL-1.1'), ('SOURCE.txt', 'a50e1411')):
+            with self.subTest(name):
+                code, _, body = self.req(base + name)
+                self.assertEqual(code, 200)
+                self.assertIn(needle, body.decode())
+
+    def test_studio_page_frames_the_vendored_studio_after_a_notice(self):
+        code, headers, body = self.req('/studio')
+        self.assertEqual(code, 200)
+        self.assertEqual(headers['Cross-Origin-Embedder-Policy'], 'require-corp')
+        page = body.decode()
+        self.assertNotIn('{{', page)
+        self.assertIn(f'data-studio="{server.ZONOS_STUDIO_DIR}"', page)
+        self.assertIn(f'data-engine="{server.ZONOS_WEB_DIR}"', page)
+        self.assertIn('<iframe', page)
+        self.assertNotIn('src="/static', page, 'the frame must stay empty until the notice is accepted')
+        self.assertIn('Zyphra', page)
+
     def test_benchmark_page_is_isolated_and_pinned(self):
         code, headers, body = self.req('/lite/benchmark')
         self.assertEqual(code, 200)

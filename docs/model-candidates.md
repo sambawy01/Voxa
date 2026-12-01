@@ -15,6 +15,7 @@ the models marked "ears pending"**.
 | VelvetVoice | Watch | English | ~278 MB model + codec; +234 MB optional text cleaner | 5–9× (10–13 s text), 3–5× short | Weights CC-BY-4.0, code Apache-2.0 | High: PyTorch only, new codec | Interesting features (voice from text, cloning); too new and heavy |
 | Libra TTS | Shelved | 16 (incl. Arabic, Hindi, Urdu) | 1.74 GB (fp32 ONNX) | 0.45× real time | Apache-2.0 | High and too big | Good plain-text quality; digits in Arabic still garbled |
 | ZONOS3 Mini | **Shipped** (desktop, WebGPU) + Zyphra Studio | 44 | ~0.92 GB, downloaded from Hugging Face | Real GPU needed | MIT engine/studio, Apache-2.0 weights | Done | Live at /studio |
+| talkinghead (Ampixa) | Watch: offline / desktop video tool; not run by us | English, Nepali | 171.7 MB in the browser; 168-173 MB native | Author: 36.5-40 ms/frame native (M4 Pro Core ML, RTX 3050 Ti TensorRT); ~240 ms/frame in a browser; CPU only: 23-30 min for an 8.6 s clip | Apache-2.0 (+ MIT, CC0, CC-BY parts) | Medium: a browser build already exists | Photo + speech to lip-synced video; slow in a browser; needs consent rules |
 | Qwen-Audio-3.1-Realtime | Rejected for on-device | many | none (hosted only) | n/a | Hosted service, no weights | n/a | Cannot run on a device; pricing unverified |
 
 ## How we test (so results compare)
@@ -60,10 +61,21 @@ the models marked "ears pending"**.
 - **Browser-engine limits found by running the real engine:** no in-browser transcription, no pronunciation lexicon; speech edit needs `speaker_embedding: false`; speaker files and blends need `speaker_mode: "embedding"`. See the notes in `vendor/zonos-studio/SOURCE.txt` and `web/zonos-panel.js`.
 - On a software-only WebGPU stand-in the model took about 9 minutes to start and 1 to 3 minutes per line; real GPUs are far faster.
 
+## talkinghead by Ampixa (watch)
+
+- **Source:** https://github.com/Ampixa/talkinghead (Apache-2.0, last commit 2026-11-30, about 12 MB of code), weights https://huggingface.co/ampixa/talkinghead (created 2026-11-26), demo https://ampixa.com/talkinghead/demo. Team behind sanoTTS (@rifeash, @__ampixa__). **Not run by us**: no GPU here, and the CPU path is far too slow (see below).
+- **What it is:** one photo plus a speech clip become a lip-synced talking-head video. English and Nepali are the evaluated languages. A distilled, compressed derivative of Ant Group's Ditto, built on Kuaishou's LivePortrait (MIT) with MediaPipe for the face crop; student networks for audio features, motion and rendering. Wants a front-facing, closed-mouth photo of a human face.
+- **Size:** 171.7 MB browser download (eight ONNX graphs total 167.9 MB, plus a 3.8 MB face landmarker); 172.9 MB Core ML; 168 MB ONNX for TensorRT; a 248 MB full-quality set.
+- **Author's numbers:** render loop 36.5 ms/frame on an M4 Pro (Core ML) and about 40 ms/frame on an RTX 3050 Ti laptop (TensorRT), i.e. 25 fps real time; lip-sync score 4.91 against 5.12 for original Ditto on one Nepali case (a full comparison against Ditto is still pending, and an earlier 7-case gate showed the real-time renderer 0.51 lower). In a browser tab (onnxruntime-web WebGPU, Pyodide for the Python parts, WebCodecs): **about 240 ms/frame on an M4 Pro, not real time**; needs recent desktop Chrome or Edge with WebGPU, WebCodecs and WebAssembly JSPI. CPU only: 23 to 30 minutes for an 8.6 s example on a Ryzen laptop.
+- **Licence:** Apache-2.0 overall; NOTICE lists LivePortrait, S2G-MDDiffusion and rotary-embedding-torch (MIT), MediaPipe (Apache-2.0), CC0 portraits and CC-BY FLEURS clips; says no CC-BY-NC ConvNeXt weights are shipped. LivePortrait's weights are MIT; HuBERT large is Apache-2.0. **To check:** the Ditto weights it distils from carry no licence tag on Hugging Face; the example videos from CC BY-SA photos are CC BY-SA.
+- **Misuse notes (author):** videos carry an "AI-generated" metadata tag, which is easy to strip; no visible or invisible watermark; the author asks that published videos be labelled AI-generated.
+- **Fit for Voxa:** a possible desktop feature (a talking host face for Shows videos), not a server feature: a 10-second clip would take about a minute in a browser on an M4-class machine, far longer on weaker hardware, and our servers have no GPU. It animates human faces, so it would not animate a bird mascot such as a wren. Using it needs a consent rule like cloning: only photos of people who agreed, or illustrations we own or that are free to use, with an AI label burned in.
+- **Next:** if wanted, run the browser demo on a real GPU machine with a few of our own images and an English line, and time a 10 second clip.
+
 ## Rejected or unverified
 
 - **Qwen-Audio-3.1-Realtime** (QwenCloud): hosted only, no open weights, so it cannot run on a device. The "$2.56 per hour" figure in a social post was not confirmed; third-party listings show about $0.80 per million input tokens and $6.40 per million output tokens (unofficial).
-- **talkinghead** (photo plus speech to lip-synced video, reported as ~169 MB of models, Core ML and TensorRT) and **Tia** (a tiny voice-agent model): no sources found; unverified. A talking face could suit Shows videos if the project turns out to be real and runs offline.
+- **Tia** (a tiny voice-agent model co-designed with hardware, @Prince_Canuma and @Neywalabs): announced as in development; nothing to test yet.
 - **GigaSpeech 3** (Arabic speech corpus, 8.5k hours Egyptian): research and evaluation use only; not usable for a commercial model. See the earlier assessment: record our own data, or license data with commercial rights.
 
 ## Batch build checklist (when we choose the next models)

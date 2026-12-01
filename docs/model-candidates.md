@@ -16,6 +16,7 @@ the models marked "ears pending"**.
 | Libra TTS | Shelved | 16 (incl. Arabic, Hindi, Urdu) | 1.74 GB (fp32 ONNX) | 0.45× real time | Apache-2.0 | High and too big | Good plain-text quality; digits in Arabic still garbled |
 | ZONOS3 Mini | **Shipped** (desktop, WebGPU) + Zyphra Studio | 44 | ~0.92 GB, downloaded from Hugging Face | Real GPU needed | MIT engine/studio, Apache-2.0 weights | Done | Live at /studio |
 | talkinghead (Ampixa) | Watch: offline / desktop video tool; tested on CPU by us | English, Nepali | 171.7 MB in the browser; 168-173 MB native | Author: 36.5-40 ms/frame native (M4 Pro Core ML, RTX 3050 Ti TensorRT); ~240 ms/frame in a browser; CPU only: 23-30 min for an 8.6 s clip | Apache-2.0 (+ MIT, CC0, CC-BY parts) | Medium: a browser build already exists | Photo + speech to lip-synced video; slow in a browser; needs consent rules |
+| Qwen-Audio-Jev (audio judge, not TTS) | Do not ship; evaluation use unclear | Many | Tiny 1.85 GB, full 69.7 GB (bf16) | Not tested by us | Code MIT; **weights CC-BY-NC-SA-4.0 (non-commercial)** | n/a | Scores speech quality, speaker match, synthetic speech; licence blocks commercial use |
 | Qwen-Audio-3.1-Realtime | Rejected for on-device | many | none (hosted only) | n/a | Hosted service, no weights | n/a | Cannot run on a device; pricing unverified |
 
 ## How we test (so results compare)
@@ -71,6 +72,16 @@ the models marked "ears pending"**.
 - **Misuse notes (author):** videos carry an "AI-generated" metadata tag, which is easy to strip; no visible or invisible watermark; the author asks that published videos be labelled AI-generated.
 - **Fit for Voxa:** a possible desktop feature (a talking host face for Shows videos), not a server feature: a 10-second clip would take about a minute in a browser on an M4-class machine, far longer on weaker hardware, and our servers have no GPU. It animates human faces, so it would not animate a bird mascot such as a wren. Using it needs a consent rule like cloning: only photos of people who agreed, or illustrations we own or that are free to use, with an AI label burned in.
 - **Next:** if wanted, run the browser demo on a real GPU machine with a few of our own images and an English line, and time a 10 second clip.
+
+## Qwen-Audio-Jev (audio judge; not a speech generator)
+
+- **Source:** https://github.com/QwenAudio/Qwen-Audio-Jev (MIT code, last commit 2026-12-01), weights https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny and https://huggingface.co/FunAudioLLM/Qwen-Audio-3.1-Jev (both created 2026-11-30). Technical report in the repo (arXiv 2610.21614). **Not run by us.**
+- **What it is:** audio plus a question plus an answer space in, a structured decision out, in one forward pass with no text generation. `choice` (pick among options: emotion, language, speaker gender and age, intent), `noul` (probability that a statement is true: same speaker, turn completion, speech activity, overlapping speech, sarcasm, **synthetic speech detection**) and `score` (rate ordered attributes: **overall speech quality**, noise, coloration, discontinuity, loudness, pronunciation, fluency, prosody, intelligibility). The Tiny model can also decide in a stream every 160 ms (speech activity, rolling signal-to-noise).
+- **Models:** Jev (about 35B parameters in total, about 3B active; 636M audio encoder; 69.7 GB bf16) and Jev-Tiny (about 0.93B: 160M audio encoder plus Qwen3.5-0.8B; 1.85 GB bf16). The README documents single-GPU inference.
+- **Author's numbers (Jev / Tiny):** overall speech quality on NISQA, Pearson 0.816 / 0.806; speaker verification on VoxCeleb1-O 94.2% / 93.2%; audio question answering on MMAU 79.2% / 71.8%; streaming speech activity on AISHELL-4 92.0% (Tiny).
+- **Licence: the weights are CC-BY-NC-SA-4.0 (non-commercial, share-alike); only the code is MIT.** We cannot ship it or build a Voxa feature on it, and using it inside a commercial company's testing is at best a grey area. Treat as research-only unless the authors grant a commercial licence.
+- **Why it would still be interesting:** an automated judge for our model comparisons (a naturalness or quality score, a check that a clone matches its reference, a synthetic-speech flag). Permissive alternatives exist for the same jobs (for example SQUIM, which we already use, and speaker-embedding models such as SpeechBrain's), so we do not need this one.
+- **Next:** none unless the licence changes. If we want an experiment anyway, it would be Tiny on a GPU machine, on our own clips, strictly non-commercial.
 
 ## Rejected or unverified
 

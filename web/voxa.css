@@ -135,6 +135,7 @@ body[data-page=book] .tabs a[data-tab=book],
 body[data-page=podcast] .tabs a[data-tab=podcast],
 body[data-page=pricing] .tabs a[data-tab=pricing],
 body[data-page=integrations] .tabs a[data-tab=integrations],
+body[data-page=zstudio] .tabs a[data-tab=zstudio],
 body[data-page=shows] .tabs a[data-tab=shows] {
   color: #fff; background: var(--grad); box-shadow: var(--glow);
 }
@@ -425,3 +426,16 @@ body:not([data-mode="on-device"]) .ondevice-only{display:none!important}
 .zadv .zdot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--grad);box-shadow:0 0 0 4px rgba(167,139,250,.25);pointer-events:none}
 .zadv .zemo{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);padding:3px 8px;font-size:12px}
 .zadv .zemo{font-size:11px;padding:2px 7px;z-index:1}.zadv .zemo:hover,.zadv .zemo:focus-visible{z-index:3}
+
+/* The Studio is for computers and tablets with a graphics card; phones do not get its tab or banner. */
+.studio-promo{display:flex;align-items:center;gap:18px;margin:6px 0 22px;padding:16px 20px;border-radius:20px;text-decoration:none;color:var(--ink);
+  border:1px solid rgba(167,139,250,.35);background:linear-gradient(100deg,rgba(94,23,235,.22),rgba(34,211,238,.10))}
+.studio-promo:hover{border-color:rgba(167,139,250,.7)}
+.studio-promo .sp-ico{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.studio-promo .sp-ico svg{width:22px;height:22px}
+.studio-promo .sp-txt{flex:1;min-width:0}
+.studio-promo b{display:block;font:800 16px var(--font-display);margin-bottom:2px}
+.studio-promo span.sp-sub{color:var(--dim);font-size:14px;line-height:1.4}
+.studio-promo .sp-go{flex:none;font:800 14px var(--font-display);padding:10px 16px;border-radius:12px;background:var(--grad);color:#fff;white-space:nowrap}
+@media (max-width: 700px){.studio-promo{flex-wrap:wrap}.studio-promo .sp-go{margin-left:62px}}
+@media (max-width: 520px) { .tabs a[data-tab=zstudio], .studio-promo { display: none } }

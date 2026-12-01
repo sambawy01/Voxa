@@ -41,6 +41,7 @@ the models marked "ears pending"**.
 ## VelvetVoice (watch)
 
 - **Source:** https://github.com/ysharma3501/VelvetVoice, weights https://huggingface.co/YatharthS/VelvetVoice. Created 2026-11-28 (very new).
+- **Announcement:** https://x.com/Yatharth3501/status/2127516063969452245 (the author's post; X does not show its text to our tools, so we did not read it; the repo and model card are the sources for everything below).
 - **What it is:** English, one-step flow matching, built on Kyutai's Pocket-TTS with the MioCodec codec (MIT) and Vocos. Two sizes ("small" 278 MB, "mini" 151 MB PyTorch files). 27 preset voices, cloning from at least 3 seconds, a voice made from a text description (emotion, pitch, gender, speed), and an optional 234 MB text cleaner (GGUF, runs on llama.cpp) for maths and symbols. Streaming supported.
 - **Licence:** weights CC-BY-4.0 (credit required), code Apache-2.0; dependencies MIT or Apache-2.0 (Pocket-TTS CC-BY-4.0). **Unclear:** where the 27 preset voices come from (several names look like real people); we avoided those in the Voice Check episode.
 - **Our results (small, CPU, 4 cores):** 5–9× real time on 10–13 second passages, 3–5× on short ones. Plain sentences word-perfect; a voice described as "calm, deep, older male" came out male (114 Hz) against 216 Hz for a female preset; a clone of a 7-second clip kept the pitch; without the text cleaner a price and a phone number were misread; with it a maths sentence was read correctly. Quality estimate across presets: PESQ-like 2.6 to 3.8.

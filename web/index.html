@@ -114,6 +114,11 @@
       <p class="hint" id="langnote"></p>
     </div>
     <div class="field">
+      <label for="model">Model</label>
+      <select id="model"></select>
+      <p class="hint" id="modelnote"></p>
+    </div>
+    <div class="field">
       <label for="voice">Voice</label>
       <select id="voice"></select>
       <p class="hint" id="voicenote"></p>
@@ -189,7 +194,12 @@ const $=s=>document.querySelector(s);
 const MAX=4000;
 let LANG={}, VOICES={}, CAT={}, LITE=null, LITE_BY_ID={}, PHONON_VERSION='';
 const isLite=id=>!!LITE_BY_ID[id];
-const langSel=$('#lang'), voiceSel=$('#voice');
+const langSel=$('#lang'), voiceSel=$('#voice'), modelSel=$('#model');
+// Models by their own names. Voices keep their Voxa names; the model's own voice id is shown beside it.
+const MODEL_NAMES={studio:'Kokoro-82M · Voxa servers',phonon:'Phonon 31m',hojo:'Hojo TTS Light',tinyvoca:'tiny-voca',supertonic:'Supertonic 3',pocket:'Pocket TTS',kale:'Kale TTS nano',kokoro:'Kokoro-82M · on this device',smoller:'SmollerTTS',zonos:'ZONOS3 Mini'};
+const MODEL_ORDER=['studio','kokoro','phonon','hojo','kale','tinyvoca','smoller','supertonic','pocket','zonos'];
+const modelOf=v=>v.engine||'studio';
+const ownId=v=>{const s=v.source; return typeof s==='string'&&s&&s!==v.name.toLowerCase()?s:'';};
 Promise.all([
   fetch('/api/languages').then(r=>r.json()),
   fetch('/api/voices').then(r=>r.json())
@@ -206,23 +216,33 @@ Promise.all([
 }).catch(()=>{ langSel.innerHTML='<option value="a">English (US)</option>'; });
 
 function refreshVoices(){
-  const k=langSel.value, list=CAT[k]||(VOICES[k]||[]).map(id=>({id,name:id}));
+  const k=langSel.value, list=(CAT[k]||(VOICES[k]||[]).map(id=>({id,name:id}))).map(v=>({...v,engine:undefined}));
   registerMine();
   const lite=Object.keys(LITE_BY_ID).length&&LITE.voices[k]||[];
   const mine=mineFor(k).map(m=>LITE_BY_ID[m.id]);
-  const opts=l=>l.map(v=>`<option value="${v.id}">${v.name}${v.signature?' ✦':''}${v.desktop?' · desktop only':''}</option>`).join('');
+  const all=[...list,...lite];
+  const groups={}; all.forEach(v=>(groups[modelOf(v)]||=[]).push(v));
+  const keepModel=modelSel.value;
+  const keys=MODEL_ORDER.filter(m=>groups[m]);
+  modelSel.innerHTML=(keys.length?keys:['studio']).map(m=>`<option value="${m}">${MODEL_NAMES[m]||m} (${(groups[m]||[]).length})</option>`).join('');
+  if(keepModel&&keys.includes(keepModel)) modelSel.value=keepModel;
+  fillVoices(groups,mine,k);
+}
+function fillVoices(groups,mine,k){
+  const m=modelSel.value, list=groups[m]||[];
+  const opts=l=>l.map(v=>{const o=ownId(v); return `<option value="${v.id}">${v.name}${o&&v.engine!=='zonos'&&v.engine!=='phonon'?` · ${o}`:''}${v.signature?' ✦':''}${v.desktop?' · desktop only':''}</option>`;}).join('');
   const keep=voiceSel.value;
-  const yours=mine.length?`<optgroup label="Your ZONOS3 voices">${opts(mine)}</optgroup>`:'';
-  voiceSel.innerHTML=(!list.length&&lite.length?opts(lite):!list.length?'<option value="">default</option>':lite.length
-    ? `<optgroup label="Studio voices">${opts(list)}</optgroup><optgroup label="On this device · free, no daily limit">${opts(lite)}</optgroup>`
-    : opts(list))+yours;
+  const yours=m==='zonos'&&mine.length?`<optgroup label="Your ZONOS3 voices">${opts(mine)}</optgroup>`:'';
+  voiceSel.innerHTML=(list.length?opts(list):'<option value="">default</option>')+yours;
   if(keep&&[...voiceSel.options].some(o=>o.value===keep)) voiceSel.value=keep;
-  const n=list.length, m=lite.length;
-  $('#langnote').textContent = !n ? (m ? `${m} on-device voice${m===1?'':'s'} for ${LANG[k]}.` : '') : m
-    ? `${n} Studio voices and ${m} on-device voices for ${LANG[k]}.`
-    : `${n} voice${n===1?'':'s'} for ${LANG[k]}${n===1?' — the model only ships one for this language':''}.`;
+  const nm=MODEL_NAMES[m]||m;
+  $('#modelnote').textContent=m==='studio'?'Runs on Voxa servers; daily limit on the free plan.':(list[0]&&list[0].desktop?'Runs on your device (desktop only).':'Runs on your device: free, no daily limit, works offline once loaded.');
+  const total=Object.values(groups).reduce((a,l)=>a+l.length,0), nmod=Object.keys(groups).length;
+  $('#langnote').textContent=total?`${total} voices across ${nmod} model${nmod===1?'':'s'} for ${LANG[k]}.`:'';
+  window.__groups=groups; window.__mine=mine;
   describeVoice();
 }
+modelSel.addEventListener('change',()=>{ if(window.__groups) fillVoices(window.__groups,window.__mine,langSel.value); if(window.P&&P.stopPreview) P.stopPreview(); });
 function describeVoice(){
   const id=voiceSel.value, v=LITE_BY_ID[id]||(CAT[langSel.value]||[]).find(x=>x.id===id);
   $('#voicenote').textContent=v?v.description:'';

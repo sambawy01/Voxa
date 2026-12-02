@@ -169,7 +169,7 @@ WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.
              '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio-gate.js': 'zonos-studio-gate.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',
              '/tiny-voca-text.js': 'tiny-voca-text.js', '/tiny-voca-worker.js': 'tiny-voca-worker.js',
              '/supertonic-worker.js': 'supertonic-worker.js', '/pocket-worker.js': 'pocket-worker.js',
-             '/kale-worker.js': 'kale-worker.js', '/kokoro-worker.js': 'kokoro-worker.js'}
+             '/kale-worker.js': 'kale-worker.js', '/kokoro-worker.js': 'kokoro-worker.js', '/nano-worker.js': 'nano-worker.js'}
 # Binary files from web/: the app icons for home screens.
 WEB_FILES = {'/apple-touch-icon.png': 'icons/apple-touch-icon.png', '/icons/icon-192.png': 'icons/icon-192.png',
              '/icons/icon-512.png': 'icons/icon-512.png'}
@@ -377,6 +377,16 @@ def load_lite(path=CATALOGUE_PATH, studio_ids=()):
             add({'id': f'{v["id"]}-kokoro', 'name': v['name'], 'gender': v['gender'], 'lang': v['lang'],
                  'accent': v.get('accent')}, 'kokoro', desktop=ko.get('desktop'), source=src,
                 url=f'{root}voices/{src}.bin', model=root + ko['model'])
+
+    nn = engines.get('nano')
+    if nn:
+        root = f'https://huggingface.co/{nn["repo"]}/resolve/{nn["revision"]}/'
+        for v in doc.get('voices', []):
+            src = v['source']
+            if not (isinstance(src, str) and src[:3] in nn['studio_prefixes'] and re.fullmatch(r'[a-z]{2}_[a-z]+', src)):
+                continue   # Kokoro's English voices only
+            add({'id': f'{v["id"]}-nano', 'name': v['name'], 'gender': v['gender'], 'lang': v['lang'],
+                 'accent': v.get('accent')}, 'nano', source=src, base=root)
 
     sm = engines.get('smoller')
     if sm:

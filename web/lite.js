@@ -9,6 +9,7 @@
 //   language from Hugging Face, run by a Candle WebAssembly build in web/pocket-worker.js.
 //   Kale TTS nano (KaleComputer, English, ten voices): ~25 MB, static/, web/kale-worker.js.
 //   SmollerTTS (2.8M, English, one voice): ~30 MB with its own runtime, run by its own worker in static/.
+//   nano-edge-tts (drmhse, 28 English voices): ~33 MB, any device; web/nano-worker.js, with Kale's front end.
 //   Kokoro-82M (hexgrad, 28 English voices): 325 MB, desktop only; web/kokoro-worker.js, with Kale's front end.
 //   ZONOS3 Mini (Zyphra, 44 languages): WebGPU only and ~1 GB on first use, so its voices are marked
 //   desktop only; Zyphra's own browser engine (static/, from vendor/zonos3-web) loads the weights.
@@ -28,7 +29,7 @@ export const IS_PHONE = (() => {
 })();
 export const DESKTOP_ONLY = 'This voice needs a desktop or laptop computer: it is a large download that phones and tablets cannot hold. Choose a voice without “desktop only” here.';
 
-const ABOUT_MB = { phonon: 65, hojo: 126, tinyvoca: 50, supertonic: 111, pocket: 140, kale: 29, smoller: 30, kokoro: 326 };
+const ABOUT_MB = { phonon: 65, hojo: 126, tinyvoca: 50, supertonic: 111, pocket: 140, kale: 29, smoller: 30, kokoro: 326, nano: 33 };
 
 function statusText(engine, files, cached) {
   const mb = Object.values(files).reduce((a, b) => a + b, 0) / 1e6;
@@ -124,6 +125,15 @@ class Kokoro extends WorkerEngine {
   async synth(text, voice, { signal }) {
     await this.ready;
     return this.piece(text, { lang: voice.lang, url: voice.url, model: voice.model }, {}, signal);
+  }
+}
+
+// nano-edge-tts: 3.27M-parameter distillation of Kokoro, about 33 MB, English, any device.
+class Nano extends WorkerEngine {
+  constructor() { super('nano', '/nano-worker.js', { type: 'module' }); }
+  async synth(text, voice, { signal }) {
+    await this.ready;
+    return this.piece(text, { lang: voice.lang, source: voice.source, base: voice.base }, {}, signal);
   }
 }
 
@@ -278,7 +288,7 @@ export function createLite(config) {
     if (keep !== 'hojo' && hojo) { hojo.worker.terminate(); hojo = null; }
     if (keep !== 'tinyvoca' && tinyVoca) { tinyVoca.worker.terminate(); tinyVoca = null; }
   }
-  const KINDS = { supertonic: Supertonic, pocket: Pocket, kale: Kale, kokoro: Kokoro };
+  const KINDS = { supertonic: Supertonic, pocket: Pocket, kale: Kale, kokoro: Kokoro, nano: Nano };
   const phononVoices = new Set();
 
   async function phononEngine(status) {

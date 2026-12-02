@@ -805,12 +805,19 @@ class LiteCatalogueTest(ServerTestCase):
         self.assertTrue(all(re.fullmatch(r'https://huggingface\.co/Zyphra/ZONOS3-Mini/resolve/[0-9a-f]{40}/web/', v['base']) for v in zo))
         self.assertEqual(sorted(v['name'] for v in zo if v['lang'] == 'ar'), ['Savannah', 'Wyatt'])
         self.assertEqual(sorted(v['name'] for v in zo if v['lang'] == 'te'), ['Chaitanya', 'Sravya'])
-        # a voice's name appears once per language
+        # nano-edge-tts: Kokoro's 28 English voices from the distilled model, any device, pinned, with the voices file
+        nn = by('nano')
+        self.assertEqual(len(nn), 28)
+        self.assertFalse(any(v.get('desktop') for v in nn))
+        self.assertTrue(all(re.fullmatch(r'https://huggingface\.co/drmhse/nano-edge-tts-standalone/resolve/[0-9a-f]{40}/', v['base']) for v in nn))
+        self.assertEqual({v['source'] for v in nn}, {v['source'] for v in ko})
+        # a voice's name appears once per language and model (nano-edge-tts and Kokoro share Kokoro's voices)
         for lang, vs in lite.items():
-            self.assertEqual(len({v['name'] for v in vs}), len(vs), lang)
+            self.assertEqual(len({(v['engine'], v['name']) for v in vs}), len(vs), lang)
         # each new worker is served isolated, with its pinned folder filled in
         for path, folder in (('/supertonic-worker.js', server.SUPERTONIC_DIR), ('/kale-worker.js', server.KALE_DIR),
-                             ('/pocket-worker.js', server.POCKET_WASM_DIR), ('/kokoro-worker.js', server.KALE_DIR)):
+                             ('/pocket-worker.js', server.POCKET_WASM_DIR), ('/kokoro-worker.js', server.KALE_DIR),
+                             ('/nano-worker.js', server.KALE_DIR)):
             code, headers, js = self.req(path)
             self.assertEqual(code, 200)
             self.assertEqual(headers['Cross-Origin-Embedder-Policy'], 'require-corp')
@@ -997,7 +1004,7 @@ class OnDeviceOnlyTest(ServerTestCase):
         langs = set(v['lite']['voices'])
         self.assertTrue({'a', 'b', 'z', 'ar', 'de', 'f', 'j', 'ko'} <= langs)
         self.assertEqual(len(langs), 49)
-        self.assertEqual(sum(len(x) for x in v['lite']['voices'].values()), 600)
+        self.assertEqual(sum(len(x) for x in v['lite']['voices'].values()), 628)
         _, _, body = self.req('/api/languages')
         self.assertEqual(set(json.loads(body)['languages']), langs)
         _, _, body = self.req('/api/config')

@@ -114,6 +114,11 @@
       <p class="hint" id="langnote"></p>
     </div>
     <div class="field">
+      <label for="model">Model</label>
+      <select id="model"></select>
+      <p class="hint" id="modelnote"></p>
+    </div>
+    <div class="field">
       <label for="voice">Voice</label>
       <select id="voice"></select>
       <p class="hint" id="voicenote"></p>
@@ -189,7 +194,32 @@ const $=s=>document.querySelector(s);
 const MAX=4000;
 let LANG={}, VOICES={}, CAT={}, LITE=null, LITE_BY_ID={}, PHONON_VERSION='';
 const isLite=id=>!!LITE_BY_ID[id];
-const langSel=$('#lang'), voiceSel=$('#voice');
+const langSel=$('#lang'), voiceSel=$('#voice'), modelSel=$('#model');
+// Models by their own names, grouped by where they run. Nothing here is a Voxa brand: a voice is shown by the
+// model's own voice id wherever the model has one (af_heart, hojo_en_f_01, F2), with its gender and accent.
+// where: server = Voxa's servers; browser = any modern browser, on the CPU; desktop = a computer (large download);
+// gpu = needs WebGPU (a computer with a graphics card).
+const MODELS={
+  kokoro_server:{name:'Kokoro-82M',where:'server',note:'Runs on Voxa servers. Free plan has a daily limit.'},
+  kale:{name:'Kale TTS nano',where:'browser',note:'About 25 MB. English. Any device.'},
+  tinyvoca:{name:'tiny-voca',where:'browser',note:'Tiny English model. Any device.'},
+  smoller:{name:'SmollerTTS',where:'browser',note:'2.8M parameters, one English voice. Any device.'},
+  phonon:{name:'Phonon 31m',where:'browser',note:'About 65 MB. English. Any device.'},
+  hojo:{name:'Hojo TTS Light',where:'browser',note:'About 126 MB. English and Chinese. Any device.'},
+  supertonic:{name:'Supertonic 3',where:'browser',note:'About 111 MB. 31 languages. Any device.'},
+  pocket:{name:'Pocket TTS',where:'browser',note:'About 134 MB per language. Six European languages. Any device.'},
+  nano:{name:'nano-edge-tts',where:'browser',note:'About 33 MB. Kokoro\'s 28 English voices from a 3.27M-parameter model. Any device.'},
+  kokoro:{name:'Kokoro-82M',where:'desktop',note:'325 MB download, runs on your computer. English.'},
+  zonos:{name:'ZONOS3 Mini',where:'gpu',note:'About 1 GB download. Needs a computer with WebGPU. 44 languages, cloning and Studio controls.'}
+};
+// Listed, not yet runnable here: they need a graphics card and run on the user's own machine, not on Voxa's servers.
+const LOCAL_GPU=[['VelvetVoice','text-described voices and cloning'],['Libra TTS','16 languages'],['talkinghead','photo plus speech to video, not a voice']];
+const WHERE={server:'On Voxa servers',browser:'In your browser (any device)',desktop:'On a computer (large download)',gpu:'Needs a graphics card (WebGPU)'};
+const MODEL_ORDER=['kokoro_server','kale','tinyvoca','smoller','phonon','hojo','nano','supertonic','pocket','kokoro','zonos'];
+const modelOf=v=>v.engine||'kokoro_server';
+const ownId=v=>{const s=v.source; return typeof s==='string'&&s&&!/^(voices\/|default_)/.test(s)&&v.engine!=='phonon'?s:'';};
+const voiceLabel=v=>{const o=ownId(v); const bits=(v.description||'').split(' · ').filter(x=>x&&x!=='On this device'&&!x.startsWith('Desktop only')&&!x.startsWith('Voxa signature'));
+  return (o||v.name)+(bits.length?' · '+bits.join(', '):'')+(v.engine==='zonos'||!o?'':'')+(typeof v.source==='object'&&v.source?' · blend':'');};
 Promise.all([
   fetch('/api/languages').then(r=>r.json()),
   fetch('/api/voices').then(r=>r.json())
@@ -206,23 +236,32 @@ Promise.all([
 }).catch(()=>{ langSel.innerHTML='<option value="a">English (US)</option>'; });
 
 function refreshVoices(){
-  const k=langSel.value, list=CAT[k]||(VOICES[k]||[]).map(id=>({id,name:id}));
+  const k=langSel.value, list=(CAT[k]||(VOICES[k]||[]).map(id=>({id,name:id}))).map(v=>({...v,engine:undefined}));
   registerMine();
   const lite=Object.keys(LITE_BY_ID).length&&LITE.voices[k]||[];
   const mine=mineFor(k).map(m=>LITE_BY_ID[m.id]);
-  const opts=l=>l.map(v=>`<option value="${v.id}">${v.name}${v.signature?' ✦':''}${v.desktop?' · desktop only':''}</option>`).join('');
+  const all=[...list,...lite];
+  const groups={}; all.forEach(v=>(groups[modelOf(v)]||=[]).push(v));
+  const keepModel=modelSel.value;
+  const keys=MODEL_ORDER.filter(m=>groups[m]);
+  modelSel.innerHTML=Object.keys(WHERE).map(w=>{const ms=keys.filter(m=>MODELS[m].where===w); return ms.length?`<optgroup label="${WHERE[w]}">${ms.map(m=>`<option value="${m}">${MODELS[m].name} (${groups[m].length})</option>`).join('')}</optgroup>`:'';}).join('')+`<optgroup label="Needs a GPU · runs on your own machine (not available yet)">${LOCAL_GPU.map(([n,w])=>`<option disabled>${n} — ${w}</option>`).join('')}</optgroup>`;
+  if(keepModel&&keys.includes(keepModel)) modelSel.value=keepModel;
+  fillVoices(groups,mine,k);
+}
+function fillVoices(groups,mine,k){
+  const m=modelSel.value, list=groups[m]||[];
+  const opts=l=>l.map(v=>`<option value="${v.id}">${voiceLabel(v)}</option>`).join('');
   const keep=voiceSel.value;
-  const yours=mine.length?`<optgroup label="Your ZONOS3 voices">${opts(mine)}</optgroup>`:'';
-  voiceSel.innerHTML=(!list.length&&lite.length?opts(lite):!list.length?'<option value="">default</option>':lite.length
-    ? `<optgroup label="Studio voices">${opts(list)}</optgroup><optgroup label="On this device · free, no daily limit">${opts(lite)}</optgroup>`
-    : opts(list))+yours;
+  const yours=m==='zonos'&&mine.length?`<optgroup label="Your ZONOS3 voices">${opts(mine)}</optgroup>`:'';
+  voiceSel.innerHTML=(list.length?opts(list):'<option value="">default</option>')+yours;
   if(keep&&[...voiceSel.options].some(o=>o.value===keep)) voiceSel.value=keep;
-  const n=list.length, m=lite.length;
-  $('#langnote').textContent = !n ? (m ? `${m} on-device voice${m===1?'':'s'} for ${LANG[k]}.` : '') : m
-    ? `${n} Studio voices and ${m} on-device voices for ${LANG[k]}.`
-    : `${n} voice${n===1?'':'s'} for ${LANG[k]}${n===1?' — the model only ships one for this language':''}.`;
+  $('#modelnote').textContent=(MODELS[m]||{}).note||'';
+  const total=Object.values(groups).reduce((a,l)=>a+l.length,0), nmod=Object.keys(groups).length;
+  $('#langnote').textContent=total?`${total} voices across ${nmod} model${nmod===1?'':'s'} for ${LANG[k]}.`:'';
+  window.__groups=groups; window.__mine=mine;
   describeVoice();
 }
+modelSel.addEventListener('change',()=>{ if(window.__groups) fillVoices(window.__groups,window.__mine,langSel.value); if(window.P&&P.stopPreview) P.stopPreview(); });
 function describeVoice(){
   const id=voiceSel.value, v=LITE_BY_ID[id]||(CAT[langSel.value]||[]).find(x=>x.id===id);
   $('#voicenote').textContent=v?v.description:'';

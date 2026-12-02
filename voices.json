@@ -1559,6 +1559,17 @@
      }
     ]
    },
+   "nano": {
+    "about": "nano-edge-tts v2.3 by drmhse (Apache-2.0): Kokoro-82M distilled to 3.27M parameters, with Kokoro's 28 English voices. Three small graphs (18 MB) and one voices file (14.6 MB) load from Hugging Face, so any device can run it. Pronunciation from Kale TTS nano's front end.",
+    "repo": "drmhse/nano-edge-tts-standalone",
+    "revision": "ad9bbdbd80e1e017f9c0a86856b62144594f5569",
+    "studio_prefixes": [
+     "af_",
+     "am_",
+     "bf_",
+     "bm_"
+    ]
+   },
    "kokoro": {
     "about": "Kokoro-82M by hexgrad (Apache-2.0): the Studio catalogue's English voices, with their Voxa names, run on the device. The float32 model is 325 MB, so desktop only. Pronunciation from Kale TTS nano's front end (no eSpeak).",
     "repo": "onnx-community/Kokoro-82M-v1.0-ONNX",

@@ -1512,8 +1512,9 @@ class Handler(BaseHTTPRequestHandler):
         if p == '/api/languages':
             return self._send(200, {'languages': shown_languages()})
         if p == '/api/voices':
-            catalogue = {lang: [{k: VOICE_BY_ID[vid][k]
-                                 for k in ('id', 'name', 'description', 'gender', 'signature')}
+            catalogue = {lang: [{**{k: VOICE_BY_ID[vid][k] for k in ('id', 'name', 'description', 'gender', 'signature')},
+                                 # Kokoro's own voice id (af_heart), shown beside the voice; blends have none
+                                 **({'source': VOICE_BY_ID[vid]['source']} if isinstance(VOICE_BY_ID[vid]['source'], str) else {})}
                                 for vid in ids]
                          for lang, ids in VOICES.items()}
             voices = VOICES

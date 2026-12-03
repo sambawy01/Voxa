@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#07060f}canvas{display:block}</style>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+// Draws one frame of the Voxa host from timeline.json (analyze.py). With art (config.json) the character is the
+// 2x2 expression sheet (speaking, listening / laughing, thinking) with the 2x2 mouth sheet laid over the mouth;
+// without art a plain placeholder is drawn, so the pipeline can be tried before the art exists.
+const c = document.getElementById('c'), x = c.getContext('2d'), W = 1280, H = 720;
+let T, CFG, BG, EXPR, MOUTH;
+const STATE_CELL = { speaking: [0, 0], listening: [1, 0], laughing: [0, 1], thinking: [1, 1] };
+const MOUTH_CELL = [[0, 0], [1, 0], [0, 1], [1, 1]];
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// white background to transparent, for sheets drawn on flat #FFFFFF
+function key(i, soft = 28) {
+  const k = document.createElement('canvas'); k.width = i.width; k.height = i.height;
+  const g = k.getContext('2d'); g.drawImage(i, 0, 0);
+  const d = g.getImageData(0, 0, k.width, k.height), p = d.data;
+  for (let n = 0; n < p.length; n += 4) { const m = Math.min(p[n], p[n + 1], p[n + 2]); if (m > 255 - soft) p[n + 3] = 0; else if (m > 255 - soft * 3) p[n + 3] = Math.round(p[n + 3] * (255 - m - soft) / (soft * 2)); }
+  g.putImageData(d, 0, 0); return k;
+}
+function cell(sheet, cx, cy) { const w = sheet.width / 2, h = sheet.height / 2; return [sheet, cx * w, cy * h, w, h]; }
+function placeholder(f, st, mouth, bob) {
+  const cx = W / 2, cy = 400 + bob;
+  x.fillStyle = '#5e17eb'; x.beginPath(); x.roundRect(cx - 190, cy + 130, 380, 260, 60); x.fill();
+  x.fillStyle = '#f2c9a0'; x.beginPath(); x.ellipse(cx, cy, 120, 140, 0, 0, 7); x.fill();
+  x.strokeStyle = '#22d3ee'; x.lineWidth = 9; for (const dx of [-52, 52]) { x.beginPath(); x.roundRect(cx + dx - 36, cy - 48, 72, 56, 14); x.stroke(); }
+  x.beginPath(); x.moveTo(cx - 16, cy - 28); x.lineTo(cx + 16, cy - 28); x.stroke();
+  x.fillStyle = '#222'; const blink = (f % 110) < 3; for (const dx of [-52, 52]) { x.beginPath(); x.ellipse(cx + dx, cy - 20, 9, blink ? 1.5 : (st === 'thinking' ? 6 : 9), 0, 0, 7); x.fill(); }
+  x.fillStyle = '#7a2e2e'; const mw = [30, 36, 46, 66][mouth], mh = [3, 12, 26, 20][mouth];
+  x.beginPath(); x.ellipse(cx, cy + 70, mw / 2, mh / 2, 0, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = '600 20px sans-serif'; x.textAlign = 'center'; x.fillText('placeholder · ' + st, cx, 700);
+}
+function draw(f) {
+  f = Math.min(f, T.frames - 1);
+  const st = T.state[f], mouth = T.mouth[f], bob = (T.bob[f] || 0) * 7 + Math.sin(f / T.fps * 1.3) * 2;
+  if (BG) x.drawImage(BG, 0, 0, W, H); else { x.fillStyle = '#0d0b1d'; x.fillRect(0, 0, W, H); }
+  if (!EXPR) return placeholder(f, st, mouth, bob);
+  const a = CFG.character, [cx, cy] = STATE_CELL[st] || STATE_CELL.speaking;
+  const [s, sx, sy, sw, sh] = cell(EXPR, cx, cy), k = a.height / sh, dw = sw * k;
+  const px = a.x - dw / 2, py = a.y - a.height + bob;
+  x.drawImage(s, sx, sy, sw, sh, px, py, dw, a.height);
+  if (MOUTH && CFG.mouth[st]) {   // mouth anchor per state, as fractions of the state's cell
+    const m = CFG.mouth[st], [ms, mx, my, mw, mh] = cell(MOUTH, ...MOUTH_CELL[mouth]);
+    const w = m.w * dw, h = w * mh / mw;
+    x.drawImage(ms, mx, my, mw, mh, px + m.x * dw - w / 2, py + m.y * a.height - h / 2, w, h);
+  }
+}
+window.load = async (timeline, cfg) => {
+  T = timeline; CFG = cfg || {};
+  if (CFG.background) BG = await img(CFG.background);
+  if (CFG.expressions) { EXPR = key(await img(CFG.expressions)); MOUTH = CFG.visemes ? key(await img(CFG.visemes)) : null; }
+  draw(0); return true;
+};
+window.frame = (f, q) => { draw(f); return c.toDataURL('image/jpeg', q || 0.92).slice(23); };
+</script>

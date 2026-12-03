@@ -1,0 +1,12 @@
+{
+  "background": "studio-hero.jpg",
+  "expressions": "expressions.png",
+  "visemes": "visemes.png",
+  "character": { "x": 640, "y": 700, "height": 560 },
+  "mouth": {
+    "speaking":  { "x": 0.50, "y": 0.34, "w": 0.16 },
+    "listening": { "x": 0.50, "y": 0.34, "w": 0.16 },
+    "laughing":  { "x": 0.50, "y": 0.34, "w": 0.16 },
+    "thinking":  { "x": 0.50, "y": 0.34, "w": 0.16 }
+  }
+}

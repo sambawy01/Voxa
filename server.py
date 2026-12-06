@@ -130,6 +130,11 @@ HOJO_DIR = 'hojo-40m-c3cf21c'
 # static/TINYVOCA_DIR (with the Python phonemizer it needs, run under Pyodide).
 TINYVOCA_DIR = 'tiny-voca-d94d2a0'
 TINYVOCA_VOICES = ('F2', 'M2')
+# tiny-voca-english (oddadmix, Apache-2.0): the same architecture trained from scratch on eight voices,
+# built by scripts/build_tiny_voca_english.py into static/TINYVOCA_EN_DIR; it runs in tiny-voca's worker
+# and shares its Pyodide.
+TINYVOCA_EN_DIR = 'tiny-voca-english-fdc1245'
+TINYVOCA_EN_VOICES = ('a000', 'am6', 'nf2', 'nm2', 'sf1', 'sm3', 'pf4', 'pm2')
 ORT_VERSION = '1.23.2'
 # Supertonic 3 (31 languages, raw text in) is the fourth: Supertone's float32 release with its
 # weights stored as int8, built by scripts/build_supertonic.py into static/SUPERTONIC_DIR.
@@ -197,7 +202,7 @@ def web_values():
             'LAMEJS_VERSION': LAMEJS_VERSION, 'BOOK_VERSION': version('book.js'),
             'PODCAST_VERSION': version('podcast.js'), 'PREVIEW_VERSION': version('preview.js'),
             'LISTEN_VERSION': version('listen.js'), 'LITE_VERSION': version('lite.js'),
-            'HOJO_DIR': HOJO_DIR, 'TINYVOCA_DIR': TINYVOCA_DIR, 'ORT_VERSION': ORT_VERSION,
+            'HOJO_DIR': HOJO_DIR, 'TINYVOCA_DIR': TINYVOCA_DIR, 'TINYVOCA_EN_DIR': TINYVOCA_EN_DIR, 'ORT_VERSION': ORT_VERSION,
             'SUPERTONIC_DIR': SUPERTONIC_DIR, 'KALE_DIR': KALE_DIR, 'POCKET_WASM_DIR': POCKET_WASM_DIR, 'ZONOS_WEB_DIR': ZONOS_WEB_DIR, 'ZONOS_STUDIO_DIR': ZONOS_STUDIO_DIR,
             'FREE_DAILY': f'{FREE_DAILY_CHARS:,}', 'PAID_DAILY': f'{PAID_DAILY_CHARS:,}',
             'PODCAST_MINUTES_FREE': str(PODCAST_MAX_MINUTES['free']),
@@ -319,6 +324,10 @@ def load_lite(path=CATALOGUE_PATH, studio_ids=()):
         elif engine == 'tinyvoca':
             if v.get('source') not in TINYVOCA_VOICES or v['lang'] != 'a':
                 raise ValueError(f'Lite voice {v["id"]!r}: tiny-voca has the English voices F2 and M2 only')
+            add(v, engine, source=v['source'])
+        elif engine == 'tinyvocaen':
+            if v.get('source') not in TINYVOCA_EN_VOICES or v['lang'] != 'a':
+                raise ValueError(f'Lite voice {v["id"]!r}: tiny-voca-english has its eight English voices only')
             add(v, engine, source=v['source'])
         else:
             raise ValueError(f'Lite voice {v["id"]!r}: unknown engine {engine!r}')

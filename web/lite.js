@@ -4,6 +4,7 @@
 //   from static/ and run in web/hojo-worker.js.
 //   tiny-voca (4.5M, English, two voices): ~50 MB with its Python phonemizer, served from static/
 //   and run in web/tiny-voca-worker.js. By far the fastest of the three.
+//   tiny-voca-english (4.5M, English, eight voices): the same worker (?english), ~50 MB with its phonemizer.
 //   Supertonic 3 (Supertone, 31 languages, ten voices): ~111 MB, static/, web/supertonic-worker.js.
 //   Pocket TTS (Kyutai; English, French, German, Spanish, Portuguese, Italian): ~134 MB per
 //   language from Hugging Face, run by a Candle WebAssembly build in web/pocket-worker.js.
@@ -29,7 +30,7 @@ export const IS_PHONE = (() => {
 })();
 export const DESKTOP_ONLY = 'This voice needs a desktop or laptop computer: it is a large download that phones and tablets cannot hold. Choose a voice without “desktop only” here.';
 
-const ABOUT_MB = { phonon: 65, hojo: 126, tinyvoca: 50, supertonic: 111, pocket: 140, kale: 29, smoller: 30, kokoro: 326, nano: 33 };
+const ABOUT_MB = { phonon: 65, hojo: 126, tinyvoca: 50, tinyvocaen: 50, supertonic: 111, pocket: 140, kale: 29, smoller: 30, kokoro: 326, nano: 33 };
 
 function statusText(engine, files, cached) {
   const mb = Object.values(files).reduce((a, b) => a + b, 0) / 1e6;
@@ -99,6 +100,16 @@ class TinyVoca extends WorkerEngine {
   async synth(text, voice, { signal }) {
     await this.ready;
     return this.piece(text, voice, {}, signal);
+  }
+}
+
+// tiny-voca-english: the same worker and runtime, with its own eight-voice model (?english).
+class TinyVocaEnglish extends WorkerEngine {
+  constructor() { super('tinyvocaen', '/tiny-voca-worker.js?english'); }
+
+  async synth(text, voice, { signal }) {
+    await this.ready;
+    return this.piece(text, voice.source, {}, signal);
   }
 }
 
@@ -288,7 +299,7 @@ export function createLite(config) {
     if (keep !== 'hojo' && hojo) { hojo.worker.terminate(); hojo = null; }
     if (keep !== 'tinyvoca' && tinyVoca) { tinyVoca.worker.terminate(); tinyVoca = null; }
   }
-  const KINDS = { supertonic: Supertonic, pocket: Pocket, kale: Kale, kokoro: Kokoro, nano: Nano };
+  const KINDS = { supertonic: Supertonic, pocket: Pocket, kale: Kale, kokoro: Kokoro, nano: Nano, tinyvocaen: TinyVocaEnglish };
   const phononVoices = new Set();
 
   async function phononEngine(status) {

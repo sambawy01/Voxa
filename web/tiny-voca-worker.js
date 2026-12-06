@@ -1,13 +1,20 @@
 // tiny-voca in a worker: a 4.5M-parameter English voice (two voices, Apache-2.0) from the files in
 // static/{{TINYVOCA_DIR}} (built by scripts/build_tiny_voca.py), run with onnxruntime-web.
+// The same worker runs tiny-voca-english (eight voices, trained from scratch on new voices) when it is
+// started as /tiny-voca-worker.js?english: its model files are in static/{{TINYVOCA_EN_DIR}} (built by
+// scripts/build_tiny_voca_english.py), and it shares this folder's Pyodide.
 // Its phonemizer, dizione, is Python, so that runs here too, under Pyodide, with the model's own
 // lexicon: the same code the voice was trained with, so words come out as it expects.
 // A classic worker (not a module) because Pyodide loads itself with importScripts.
 importScripts('/tiny-voca-text.js', '/static/{{TINYVOCA_DIR}}/pyodide/pyodide.js');
 
 const ORT = '/static/onnxruntime-web-{{ORT_VERSION}}/';
-const BASE = '/static/{{TINYVOCA_DIR}}/';
-const CACHE = 'voxa-{{TINYVOCA_DIR}}';
+const ENGLISH = new URL(self.location.href).searchParams.has('english');
+const PYODIDE = '/static/{{TINYVOCA_DIR}}/pyodide/';
+const BASE = ENGLISH ? '/static/{{TINYVOCA_EN_DIR}}/' : '/static/{{TINYVOCA_DIR}}/';
+const CACHE = ENGLISH ? 'voxa-tvenglish-{{TINYVOCA_EN_DIR}}' : 'voxa-{{TINYVOCA_DIR}}';
+// Older builds' caches are removed, each model's own only (the two models never evict each other).
+const CACHE_PREFIX = ENGLISH ? 'voxa-tvenglish-' : 'voxa-tiny-voca-';
 const { sentences, finished, shorter, limitPeak } = self.TinyVocaText;
 const SAMPLE_RATE = 24000, GAP_SECONDS = 0.2;
 const TOKEN_LIMIT = 512 - 12;   // the model's limit, with room for the start and end tokens
@@ -28,7 +35,7 @@ async function getFile(name) {
   let cache = null;
   try {
     cache = await caches.open(CACHE);
-    for (const key of await caches.keys()) if (key.startsWith('voxa-tiny-voca-') && key !== CACHE) caches.delete(key);
+    for (const key of await caches.keys()) if (key.startsWith(CACHE_PREFIX) && key !== CACHE) caches.delete(key);
   } catch { /* private browsing: no Cache Storage, use the network */ }
   const hit = cache && await cache.match(url).catch(() => null);
   if (hit) { const buf = await hit.arrayBuffer(); progress(buf.byteLength, true); return buf; }
@@ -59,7 +66,7 @@ async function download(url) {
 // served immutable).
 async function warm(names) {
   for (const name of names) {
-    const r = await fetch(BASE + 'pyodide/' + name);
+    const r = await fetch(PYODIDE + name);
     if (!r.ok || !r.body) throw new Error(`Could not download the on-device voice (${r.status}).`);
     const reader = r.body.getReader();
     for (;;) {
@@ -84,7 +91,7 @@ async function load() {
   session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
   await warm(['pyodide.asm.wasm', 'python_stdlib.zip', 'numpy-1.26.4-cp312-cp312-pyodide_2024_0_wasm32.whl']);
 
-  const py = await loadPyodide({ indexURL: BASE + 'pyodide/' });
+  const py = await loadPyodide({ indexURL: PYODIDE });
   await py.loadPackage('numpy');
   py.unpackArchive(data, 'zip', { extractDir: '/tinyvoca/data' });
   py.unpackArchive(code, 'zip', { extractDir: '/tinyvoca/code' });
@@ -108,8 +115,11 @@ phonemize_json("Warm up.")
 `);
   phonemize = py.globals.get('phonemize_json');
   await synthesize(phonemes('Hello.'), 0);   // the first run is slower; do it before anyone waits
-  return { voices: config.model.speakers };
+  return { voices: speakers() };
 }
+
+// tiny-voca's config keeps its voices under `model`; tiny-voca-english's has them at the top.
+const speakers = () => config.speakers || config.model.speakers;
 
 function phonemes(text) {
   try { return JSON.parse(phonemize(text)); } catch { return null; }
@@ -140,7 +150,7 @@ function collect(piece, out) {
 }
 
 async function speak(job, text, speaker) {
-  const voice = Math.max(0, config.model.speakers.indexOf(speaker));
+  const voice = Math.max(0, speakers().indexOf(speaker));
   const pieces = [];
   for (const sentence of sentences(finished(text))) collect(sentence, pieces);
   if (!pieces.length) throw new Error('Nothing in the text could be read: this voice reads English.');

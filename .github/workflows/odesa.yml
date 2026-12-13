@@ -1,0 +1,54 @@
+name: Build Odesa
+
+# Converts Odesa-1 Mini (SperoAI/odesa-1-mini, Apache-2.0) into Transcribe's browser files with
+# scripts/build_odesa.py and publishes them as one tar file on the release named after the model folder.
+# The Dockerfile downloads that file, checks its SHA-256 (pinned in scripts/fetch_odesa.py) and serves
+# it from static/. Runs when the converter changes, or by hand.
+on:
+  push:
+    paths: [scripts/build_odesa.py, scripts/build_odesa.requirements.txt, .github/workflows/odesa.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: odesa-build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / /mnt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+          pip install -r scripts/build_odesa.requirements.txt
+      - name: Convert
+        run: |
+          sudo mkdir -p /mnt/odesa && sudo chown "$USER" /mnt/odesa
+          python scripts/build_odesa.py /mnt/odesa/out /mnt/odesa/work
+      - name: Package
+        id: pack
+        run: |
+          cd /mnt/odesa/out
+          name=$(ls -d odesa-1-mini-* | head -1)
+          tar --sort=name --mtime='2026-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf "$name.tar" "$name"
+          sha=$(sha256sum "$name.tar" | cut -d' ' -f1)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "$sha  $name.tar" | tee "$name.tar.sha256" >> "$GITHUB_STEP_SUMMARY"
+          ls -l "$name.tar" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /mnt/odesa/out
+          name=${{ steps.pack.outputs.name }}
+          notes="Odesa-1 Mini (SperoAI/odesa-1-mini, Apache-2.0, by Spero Voice Lab / PatientDesk AI), converted by scripts/build_odesa.py at ${GITHUB_SHA} for Voxa's Transcribe page. Modified files: 8-bit audio encoder, 4-bit language model and embeddings."
+          gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --title "$name" --notes "$notes" --target "$GITHUB_SHA"
+          gh release upload "$name" "$name.tar" "$name.tar.sha256" --clobber

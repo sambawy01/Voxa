@@ -959,6 +959,39 @@ class CreditsTest(ServerTestCase):
             self.assertIn(name.encode(), body, kokoro)
 
 
+class TranscribeTest(ServerTestCase):
+    """Transcribe: Odesa-1 Mini on WebGPU, its page, worker and pinned model files."""
+
+    def test_page_and_worker(self):
+        code, headers, page = self.req('/transcribe')
+        self.assertEqual((code, headers['Cross-Origin-Embedder-Policy']), (200, 'require-corp'))
+        self.assertIn(b'<body data-page="transcribe"', page)
+        self.assertIn(b'href="/transcribe" data-tab="transcribe"', page)
+        self.assertNotIn(b'{{', page)
+        self.assertRegex(page.decode(), r'const MODEL_BYTES = \d{9,};')
+        code, headers, js = self.req('/odesa-worker.js')
+        self.assertEqual((code, headers['Cross-Origin-Embedder-Policy']), (200, 'require-corp'))
+        self.assertNotIn(b'{{', js)
+        self.assertIn(f"/static/onnxruntime-web-{server.ORT_WEBGPU_VERSION}/".encode(), js)
+        self.assertIn(f"/static/{server.ODESA_DIR}/".encode(), js)
+        self.assertIn(b"executionProviders: ['webgpu']", js)
+
+    def test_files_are_pinned(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(server.__file__), 'scripts'))
+        import build_odesa, fetch_odesa, fetch_vendor
+        # one folder name everywhere: the converter's, the downloader's and the server's
+        self.assertEqual(build_odesa.NAME, server.ODESA_DIR)
+        self.assertEqual(fetch_odesa.NAME, server.ODESA_DIR)
+        self.assertRegex(build_odesa.REVISION, r'^[0-9a-f]{40}$')
+        self.assertTrue(server.ODESA_DIR.endswith(build_odesa.REVISION[:7]))
+        self.assertRegex(fetch_odesa.SHA256, r'^[0-9a-f]{64}$')
+        self.assertIn(server.ORT_WEBGPU_VERSION, {p['version'] for p in fetch_vendor.PACKAGES if p['name'] == 'onnxruntime-web'})
+        with open(os.path.join(os.path.dirname(server.__file__), 'Dockerfile')) as f:
+            docker = f.read()
+        self.assertIn('fetch_odesa.py', docker)
+        self.assertIn('COPY --from=odesa /out /app/static', docker)
+
+
 class DesignTest(ServerTestCase):
     """Every page shares one stylesheet, top bar and footer, with every placeholder filled."""
 

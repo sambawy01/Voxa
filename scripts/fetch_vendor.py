@@ -29,6 +29,12 @@ PACKAGES = [
         'keep': r'dist/(ort\.wasm\.min\.mjs|ort-wasm-simd-threaded\.(mjs|wasm))',
         'flatten': 'dist/',
     },
+    {   # Transcribe: onnxruntime-web's WebGPU build runs Odesa-1 Mini (web/odesa-worker.js). MIT.
+        'name': 'onnxruntime-web', 'version': '1.31.1', 'dir': 'onnxruntime-web-1.31.1',
+        'integrity': 'sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==',
+        'keep': r'dist/(ort\.webgpu\.min\.mjs|ort-wasm-simd-threaded\.asyncify\.(mjs|wasm))',
+        'flatten': 'dist/',
+    },
     {   # Audiobooks: PDF text extraction. Apache-2.0. Character maps cover CJK and other
         # PDFs whose fonts map glyphs through a CMap.
         'name': 'pdfjs-dist', 'version': '4.4.168', 'dir': 'pdfjs-4.4.168',

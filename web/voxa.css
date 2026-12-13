@@ -136,6 +136,7 @@ body[data-page=podcast] .tabs a[data-tab=podcast],
 body[data-page=pricing] .tabs a[data-tab=pricing],
 body[data-page=integrations] .tabs a[data-tab=integrations],
 body[data-page=zstudio] .tabs a[data-tab=zstudio],
+body[data-page=transcribe] .tabs a[data-tab=transcribe],
 body[data-page=shows] .tabs a[data-tab=shows] {
   color: #fff; background: var(--grad); box-shadow: var(--glow);
 }

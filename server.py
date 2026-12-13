@@ -136,6 +136,11 @@ TINYVOCA_VOICES = ('F2', 'M2')
 TINYVOCA_EN_DIR = 'tiny-voca-english-fdc1245'
 TINYVOCA_EN_VOICES = ('a000', 'am6', 'nf2', 'nm2', 'sf1', 'sm3', 'pf4', 'pm2')
 ORT_VERSION = '1.23.2'
+# Its WebGPU build, for Transcribe (web/odesa-worker.js): fetched by scripts/fetch_vendor.py.
+ORT_WEBGPU_VERSION = '1.31.1'
+# Odesa-1 Mini (SperoAI, Apache-2.0), English speech to text in the browser on WebGPU: converted by
+# scripts/build_odesa.py into static/ODESA_DIR (the folder name carries the model revision).
+ODESA_DIR = 'odesa-1-mini-ccc89bf'
 # Supertonic 3 (31 languages, raw text in) is the fourth: Supertone's float32 release with its
 # weights stored as int8, built by scripts/build_supertonic.py into static/SUPERTONIC_DIR.
 SUPERTONIC_DIR = 'supertonic-3-3cadd1e'
@@ -175,10 +180,21 @@ WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.
              '/tiny-voca-text.js': 'tiny-voca-text.js', '/tiny-voca-worker.js': 'tiny-voca-worker.js',
              '/supertonic-worker.js': 'supertonic-worker.js', '/pocket-worker.js': 'pocket-worker.js',
              '/kale-worker.js': 'kale-worker.js', '/kokoro-worker.js': 'kokoro-worker.js', '/nano-worker.js': 'nano-worker.js',
-             '/moss-worker.js': 'moss-worker.js', '/moss-tokenizer.js': 'moss-tokenizer.js', '/moss-voices.json': 'moss-voices.json'}
+             '/moss-worker.js': 'moss-worker.js', '/moss-tokenizer.js': 'moss-tokenizer.js', '/moss-voices.json': 'moss-voices.json',
+             '/transcribe': 'transcribe.html', '/odesa-worker.js': 'odesa-worker.js'}
 # Binary files from web/: the app icons for home screens.
 WEB_FILES = {'/apple-touch-icon.png': 'icons/apple-touch-icon.png', '/icons/icon-192.png': 'icons/icon-192.png',
              '/icons/icon-512.png': 'icons/icon-512.png'}
+
+
+def odesa_bytes():
+    """The Transcribe model's download size, for its progress bar (an estimate when it is not built here)."""
+    d = os.path.join(STATIC_DIR, ODESA_DIR)
+    names = ('audio.onnx', 'lm.onnx', 'lm-weights.bin', 'embed-q4.bin', 'embed-scale.bin')
+    try:
+        return sum(os.path.getsize(os.path.join(d, n)) for n in names)
+    except OSError:
+        return 1_664_000_000
 
 
 def web_values():
@@ -203,7 +219,7 @@ def web_values():
             'LAMEJS_VERSION': LAMEJS_VERSION, 'BOOK_VERSION': version('book.js'),
             'PODCAST_VERSION': version('podcast.js'), 'PREVIEW_VERSION': version('preview.js'),
             'LISTEN_VERSION': version('listen.js'), 'LITE_VERSION': version('lite.js'),
-            'HOJO_DIR': HOJO_DIR, 'TINYVOCA_DIR': TINYVOCA_DIR, 'TINYVOCA_EN_DIR': TINYVOCA_EN_DIR, 'ORT_VERSION': ORT_VERSION,
+            'HOJO_DIR': HOJO_DIR, 'ODESA_DIR': ODESA_DIR, 'ORT_WEBGPU_VERSION': ORT_WEBGPU_VERSION, 'ODESA_BYTES': str(odesa_bytes()), 'TINYVOCA_DIR': TINYVOCA_DIR, 'TINYVOCA_EN_DIR': TINYVOCA_EN_DIR, 'ORT_VERSION': ORT_VERSION,
             'SUPERTONIC_DIR': SUPERTONIC_DIR, 'KALE_DIR': KALE_DIR, 'POCKET_WASM_DIR': POCKET_WASM_DIR, 'ZONOS_WEB_DIR': ZONOS_WEB_DIR, 'ZONOS_STUDIO_DIR': ZONOS_STUDIO_DIR,
             'FREE_DAILY': f'{FREE_DAILY_CHARS:,}', 'PAID_DAILY': f'{PAID_DAILY_CHARS:,}',
             'PODCAST_MINUTES_FREE': str(PODCAST_MAX_MINUTES['free']),

@@ -1,0 +1,10 @@
+# scripts/build_odesa.py (run by .github/workflows/odesa.yml). torch from https://download.pytorch.org/whl/cpu
+torch==2.15.0
+transformers==5.27.1
+onnx==1.23.2
+onnxruntime==1.32.0
+onnxruntime-genai==0.20.0
+onnxscript==0.7.2
+safetensors==0.8.0
+tokenizers==0.23.3
+numpy==2.5.5

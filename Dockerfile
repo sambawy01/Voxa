@@ -34,6 +34,12 @@ FROM python:3.11-slim AS tinyvocaen
 COPY scripts/build_tiny_voca_english.py /tmp/build_tiny_voca_english.py
 RUN python /tmp/build_tiny_voca_english.py /out
 
+# Transcribe: Odesa-1 Mini converted for the browser (~1.66 GB, built by scripts/build_odesa.py on
+# GitHub Actions), downloaded from its release and checked by SHA-256.
+FROM python:3.11-slim AS odesa
+COPY scripts/fetch_odesa.py /tmp/fetch_odesa.py
+RUN python /tmp/fetch_odesa.py /out
+
 # The model, all 54 voices and every language's G2P data are baked into the image, so
 # the running server never fetches from Hugging Face (which rate-limits anonymous pulls).
 FROM python:3.11-slim
@@ -84,6 +90,8 @@ COPY --from=hojo /out /app/static
 COPY --from=tinyvoca /out /app/static
 # tiny-voca-english's files (~24 MB), likewise.
 COPY --from=tinyvocaen /out /app/static
+# Transcribe's speech-to-text model (~1.66 GB), likewise.
+COPY --from=odesa /out /app/static
 # Supertonic 3 and Kale TTS nano, likewise; Pocket TTS's WebAssembly runtime from vendor/
 # (its weights and voices load from Hugging Face in the browser).
 COPY --from=supertonic /out /app/static

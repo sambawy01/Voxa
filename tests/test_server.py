@@ -799,7 +799,7 @@ class LiteCatalogueTest(ServerTestCase):
         zo = by('zonos')
         self.assertEqual(len({v['lang'] for v in zo}), 44)
         self.assertTrue(all(v.get('desktop') and v['description'].endswith('needs a computer with WebGPU') for v in zo))
-        self.assertEqual({v['engine'] for v in every if v.get('desktop')}, {'zonos', 'kokoro'})
+        self.assertEqual({v['engine'] for v in every if v.get('desktop')}, {'zonos', 'kokoro', 'moss'})
         # Kokoro: the Studio catalogue's 28 English voices, on the device, desktop only, pinned
         ko = by('kokoro')
         self.assertEqual(len(ko), 28)
@@ -816,6 +816,24 @@ class LiteCatalogueTest(ServerTestCase):
         self.assertFalse(any(v.get('desktop') for v in nn))
         self.assertTrue(all(re.fullmatch(r'https://huggingface\.co/drmhse/nano-edge-tts-standalone/resolve/[0-9a-f]{40}/', v['base']) for v in nn))
         self.assertEqual({v['source'] for v in nn}, {v['source'] for v in ko})
+        # MOSS-TTS-Nano: twelve CC0 cloned voices in 16 languages, desktop only, each voice's codes in moss-voices.json
+        mo = by('moss')
+        self.assertEqual(len(mo), 12 * 16)
+        self.assertEqual(len({v['lang'] for v in mo}), 16)
+        self.assertFalse({'hu', 'p'} & {v['lang'] for v in mo})
+        self.assertTrue(all(v.get('desktop') and v['description'].endswith('a 716 MB download, for computers') for v in mo))
+        self.assertFalse(any('source' in v for v in mo))   # shown by name, not by the reference clip's id
+        _, _, codes = self.req('/moss-voices.json')
+        codes = json.loads(codes)
+        self.assertEqual({v['ref'] for v in mo}, set(codes['voices']))
+        for frames in codes['voices'].values():
+            self.assertTrue(0 < len(frames) <= 125 and all(len(f) == 16 and all(0 <= c < 1024 for c in f) for f in frames))
+        code, headers, js = self.req('/moss-worker.js')
+        self.assertEqual((code, headers['Cross-Origin-Embedder-Policy']), (200, 'require-corp'))
+        self.assertNotIn(b'{{', js)
+        self.assertIn(f'/static/onnxruntime-web-{server.ORT_VERSION}/'.encode(), js)
+        self.assertRegex(js.decode(), r'MOSS-TTS-Nano-100M-ONNX/resolve/[0-9a-f]{40}/')
+        self.assertEqual(self.req('/moss-tokenizer.js')[0], 200)
         # a voice's name appears once per language and model (nano-edge-tts and Kokoro share Kokoro's voices)
         for lang, vs in lite.items():
             self.assertEqual(len({(v['engine'], v['name']) for v in vs}), len(vs), lang)
@@ -1015,7 +1033,7 @@ class OnDeviceOnlyTest(ServerTestCase):
         langs = set(v['lite']['voices'])
         self.assertTrue({'a', 'b', 'z', 'ar', 'de', 'f', 'j', 'ko'} <= langs)
         self.assertEqual(len(langs), 49)
-        self.assertEqual(sum(len(x) for x in v['lite']['voices'].values()), 636)
+        self.assertEqual(sum(len(x) for x in v['lite']['voices'].values()), 636 + 12 * 16)  # + MOSS-TTS-Nano
         _, _, body = self.req('/api/languages')
         self.assertEqual(set(json.loads(body)['languages']), langs)
         _, _, body = self.req('/api/config')

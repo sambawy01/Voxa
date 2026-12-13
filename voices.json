@@ -1662,6 +1662,104 @@
      "bf_",
      "bm_"
     ]
+   },
+   "moss": {
+    "about": "MOSS-TTS-Nano by OpenMOSS (Apache-2.0): a 100M-parameter voice-cloning model, run on the device. Its voices are CC0 recordings from kyutai/tts-voices (Carys, Barnaby, Percy and Stirling from voice-zero, the others from the Unmute voice donations), encoded by scripts/build_moss.py into web/moss-voices.json; the model's own sample voices are not used. About 716 MB of weights load from Hugging Face, so desktop only. Offered in the languages that read back well in testing (Hungarian and Portuguese left out).",
+    "repo": "OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX",
+    "revision": "1a901c370ea95b087bb36ed0b6e227c51c9801ef",
+    "desktop": "a 716 MB download, for computers",
+    "languages": [
+     "a",
+     "z",
+     "de",
+     "e",
+     "f",
+     "j",
+     "i",
+     "ko",
+     "ru",
+     "ar",
+     "pl",
+     "cs",
+     "da",
+     "sv",
+     "el",
+     "tr"
+    ],
+    "voices": [
+     {
+      "id": "carys",
+      "name": "Carys",
+      "gender": "female",
+      "ref": "caro_davy"
+     },
+     {
+      "id": "nora",
+      "name": "Nora",
+      "gender": "female",
+      "ref": "3973"
+     },
+     {
+      "id": "iris",
+      "name": "Iris",
+      "gender": "female",
+      "ref": "4b70"
+     },
+     {
+      "id": "tessa",
+      "name": "Tessa",
+      "gender": "female",
+      "ref": "9a66"
+     },
+     {
+      "id": "wren",
+      "name": "Wren",
+      "gender": "female",
+      "ref": "Blake"
+     },
+     {
+      "id": "lark",
+      "name": "Lark",
+      "gender": "female",
+      "ref": "Eshan"
+     },
+     {
+      "id": "barnaby",
+      "name": "Barnaby",
+      "gender": "male",
+      "ref": "bill_boerst"
+     },
+     {
+      "id": "percy",
+      "name": "Percy",
+      "gender": "male",
+      "ref": "peter_yearsley"
+     },
+     {
+      "id": "stirling",
+      "name": "Stirling",
+      "gender": "male",
+      "ref": "stuart_bell"
+     },
+     {
+      "id": "owen",
+      "name": "Owen",
+      "gender": "male",
+      "ref": "29da"
+     },
+     {
+      "id": "felix",
+      "name": "Felix",
+      "gender": "male",
+      "ref": "6148"
+     },
+     {
+      "id": "hugo",
+      "name": "Hugo",
+      "gender": "male",
+      "ref": "8935"
+     }
+    ]
    }
   }
  }

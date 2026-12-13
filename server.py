@@ -174,7 +174,8 @@ WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.
              '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio-gate.js': 'zonos-studio-gate.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',
              '/tiny-voca-text.js': 'tiny-voca-text.js', '/tiny-voca-worker.js': 'tiny-voca-worker.js',
              '/supertonic-worker.js': 'supertonic-worker.js', '/pocket-worker.js': 'pocket-worker.js',
-             '/kale-worker.js': 'kale-worker.js', '/kokoro-worker.js': 'kokoro-worker.js', '/nano-worker.js': 'nano-worker.js'}
+             '/kale-worker.js': 'kale-worker.js', '/kokoro-worker.js': 'kokoro-worker.js', '/nano-worker.js': 'nano-worker.js',
+             '/moss-worker.js': 'moss-worker.js', '/moss-tokenizer.js': 'moss-tokenizer.js', '/moss-voices.json': 'moss-voices.json'}
 # Binary files from web/: the app icons for home screens.
 WEB_FILES = {'/apple-touch-icon.png': 'icons/apple-touch-icon.png', '/icons/icon-192.png': 'icons/icon-192.png',
              '/icons/icon-512.png': 'icons/icon-512.png'}
@@ -396,6 +397,16 @@ def load_lite(path=CATALOGUE_PATH, studio_ids=()):
                 continue   # Kokoro's English voices only
             add({'id': f'{v["id"]}-nano', 'name': v['name'], 'gender': v['gender'], 'lang': v['lang'],
                  'accent': v.get('accent')}, 'nano', source=src, base=root)
+
+    mo = engines.get('moss')
+    if mo:
+        with open(os.path.join(WEB_DIR, 'moss-voices.json'), encoding='utf-8') as f:
+            encoded = json.load(f)['voices']
+        for lang in mo['languages']:
+            for v in mo['voices']:
+                if v['ref'] not in encoded:
+                    raise ValueError(f'MOSS-TTS-Nano voice {v["id"]!r}: {v["ref"]!r} is not in web/moss-voices.json')
+                add({**v, 'id': f'{v["id"]}-moss-{lang}', 'lang': lang}, 'moss', desktop=mo.get('desktop'), ref=v['ref'])
 
     sm = engines.get('smoller')
     if sm:

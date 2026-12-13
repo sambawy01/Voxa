@@ -162,7 +162,7 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # are filled from web_values().
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
-PLAIN_PAGES = {'/checkout'}
+PLAIN_PAGES = {'/checkout', '/music'}
 WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',

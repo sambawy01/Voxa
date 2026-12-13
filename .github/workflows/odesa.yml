@@ -41,11 +41,12 @@ jobs:
           tar --sort=name --mtime='2026-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf "$name.tar" "$name"
           sha=$(sha256sum "$name.tar" | cut -d' ' -f1)
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "$sha  $name.tar" | tee "$name.tar.sha256" >> "$GITHUB_STEP_SUMMARY"
+          echo "$sha  $name.tar" | tee "$name.tar.sha256" | tee -a "$GITHUB_STEP_SUMMARY"
           ls -l "$name.tar" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           cd /mnt/odesa/out
           name=${{ steps.pack.outputs.name }}

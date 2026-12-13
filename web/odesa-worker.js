@@ -5,7 +5,7 @@
 // encoder and projector (8-bit weights), the Qwen3 language model (4-bit, from ONNX Runtime GenAI's
 // model builder with float32 inputs and outputs, so any WebGPU device runs it, cut to return only the
 // last position's logits) and the token embeddings as a 4-bit
-// table read here. About 1.5 GB, served from static/{{ODESA_DIR}} and kept in Cache Storage.
+// table read here. About 1.7 GB, served from static/{{ODESA_DIR}} and kept in Cache Storage.
 //
 // Messages in:  {type: 'load'}, {type: 'transcribe', id, pcm: Float32Array (16 kHz mono)}, {type: 'cancel', id}
 // Messages out: {type: 'progress', total, cached}, {type: 'ready', adapter}, {type: 'segment', id, start, end, text},

@@ -54,7 +54,7 @@ textarea#text{width:100%;min-height:160px;box-sizing:border-box;border-radius:14
   </div>
   <div class="meter" aria-hidden="true"><i id="bar"></i></div>
   <p id="status" role="status"></p>
-  <p class="dim" style="font-size:13px;margin:4px 0 0">The model is about 1.5 GB. It downloads once, the first time you transcribe,
+  <p class="dim" style="font-size:13px;margin:4px 0 0">The model is about 1.7 GB. It downloads once, the first time you transcribe,
     then it is kept on this computer (see <a href="/storage">Downloaded voices</a>). English only.</p>
 </section>
 
@@ -89,7 +89,7 @@ const MODEL_BYTES = {{ODESA_BYTES}};
 const ua = navigator.userAgent || '';
 const phone = !!(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1));
 function unsupported(why) { $('#why').textContent = why; $('#unsupported').hidden = false; $('#app').hidden = true; }
-if (phone) unsupported('Transcribe needs a desktop or laptop computer: the speech model is a 1.5 GB download that phones and tablets cannot hold.');
+if (phone) unsupported('Transcribe needs a desktop or laptop computer: the speech model is a 1.7 GB download that phones and tablets cannot hold.');
 else if (!navigator.gpu) unsupported('This browser has no WebGPU, which the speech model needs to run on your graphics card. Try a recent Chrome or Edge on a computer.');
 
 let worker = null, ready = null, job = 0, segs = [], started = 0, duration = 0, busy = false;

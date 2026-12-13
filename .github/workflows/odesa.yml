@@ -52,4 +52,9 @@ jobs:
           name=${{ steps.pack.outputs.name }}
           notes="Odesa-1 Mini (SperoAI/odesa-1-mini, Apache-2.0, by Spero Voice Lab / PatientDesk AI), converted by scripts/build_odesa.py at ${GITHUB_SHA} for Voxa's Transcribe page. Modified files: 8-bit audio encoder, 4-bit language model and embeddings."
           gh release view "$name" >/dev/null 2>&1 || gh release create "$name" --title "$name" --notes "$notes" --target "$GITHUB_SHA"
-          gh release upload "$name" "$name.tar" "$name.tar.sha256" --clobber
+          # never replace a published file: the Dockerfile pins its checksum (a rebuild is not bit-identical)
+          if gh release view "$name" --json assets -q '.assets[].name' | grep -qx "$name.tar"; then
+            echo "$name.tar is already published; not replacing it" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh release upload "$name" "$name.tar" "$name.tar.sha256"
+          fi

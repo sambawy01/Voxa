@@ -15,7 +15,7 @@ import urllib.request
 
 NAME = 'odesa-1-mini-ccc89bf'
 URL = f'https://github.com/sambawy01/Voxa/releases/download/{NAME}/{NAME}.tar'
-SHA256 = 'PENDING'
+SHA256 = '6a3a477f63fb1a2ac072649de21575fc3dece324a653b859b78a9848602805af'
 FILES = {'audio.onnx', 'lm.onnx', 'lm-weights.bin', 'embed-q4.bin', 'embed-scale.bin', 'odesa.json', 'vocab.json'}
 
 

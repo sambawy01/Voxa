@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Voxa Audio Lab · Music Studio &amp; Soundtrack Engine</title>
+{{HEAD}}<style>
+.music-grid{display:grid;grid-template-columns:minmax(340px,1.05fr) minmax(340px,1fr);gap:20px;align-items:start}
+@media(max-width:980px){.music-grid{grid-template-columns:1fr}}
+.credit-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.credit-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(139,92,246,.16);border:1px solid rgba(167,139,250,.35);font-weight:700;font-size:13.5px;color:#ede9fe}
+.mode-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+@media(max-width:600px){.mode-tabs{grid-template-columns:repeat(2,1fr)}}
+.mode-tabs button{border:0;background:transparent;color:var(--dim);padding:9px 8px;border-radius:12px;font:700 13px var(--font);cursor:pointer;transition:.18s}
+.mode-tabs button:hover{color:var(--ink);background:var(--surface-2)}
+.mode-tabs button.active{color:#fff;background:var(--grad);box-shadow:var(--glow)}
+.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.field-grid label,.stack label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.stack{display:flex;flex-direction:column;gap:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);padding:5px 10px;border-radius:999px;font:650 12px var(--font);cursor:pointer}
+.chip:hover,.chip.active{border-color:rgba(167,139,250,.6);background:rgba(139,92,246,.2);color:#fff}
+.preflight{padding:10px 13px;border-radius:12px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.25);font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:5px}
+.preflight.warn{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.35)}
+.preset-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(max-width:540px){.preset-cards{grid-template-columns:1fr}}
+.preset-card{text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.preset-card.active,.preset-card:hover{border-color:rgba(167,139,250,.6);background:rgba(139,92,246,.15)}
+.preset-card small{color:var(--dim);font-size:12px}
+.stage-wave{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:rgba(8,6,20,.85);cursor:crosshair}
+.stage-wave canvas{display:block;width:100%;height:110px}
+.stage-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--dim)}
+.lrc-box{max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.lrc-line{display:flex;gap:10px;padding:5px 8px;border-radius:8px;font-size:13.5px;color:var(--ink-2);cursor:pointer;border:1px solid transparent}
+.lrc-line:hover{background:rgba(139,92,246,.14)}
+.lrc-line.active{background:rgba(139,92,246,.24);border-color:rgba(167,139,250,.45);color:#fff}
+.lrc-line .ts{font-family:monospace;font-size:11.5px;color:var(--dim);min-width:42px}
+.deck-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.deck-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--dim);padding:7px 12px;border-radius:10px;font:700 12.5px var(--font);cursor:pointer}
+.deck-tabs button.active{color:#fff;background:var(--grad);border-color:transparent}
+.stem-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:13px}
+.lib-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lib-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .primary{flex:1 1 180px}
+</style></head>
+<body data-page="music">
+<header class="topbar"><div class="topbar-in">
+{{NAV}}
+</div></header>
+<main class="wrap">
+<section class="hero">
+  <span class="eyebrow"><span class="dot"></span>Voxa Audio Lab · ACE-Step 1.5 XL</span>
+  <h1 class="display sm">Creator <span class="grad-text">Music Studio</span> &amp; Soundtrack Engine.</h1>
+  <p class="lead">Make full 48 kHz stereo songs, fix a single lyric line on the waveform, split 12 stems, turn vocals into a full band, or craft seamless looping beds for Voxa Podcasts &amp; Shows.</p>
+  <div class="credit-bar">
+    <div class="row">
+      <span class="credit-pill" id="credit-pill">Loading credits…</span>
+      <span class="dim" id="engine-badge" style="font-size:13px">Checking ACE-Step 1.5 XL…</span>
+    </div>
+    <div class="row">
+      <button class="small" type="button" id="topup-btn">+ 120 Credits ($3)</button>
+      <a class="small" href="/pricing" style="text-decoration:none">Plans &amp; Pricing</a>
+    </div>
+  </div>
+</section>
+
+<section class="music-grid">
+  <!-- LEFT: CREATE & DIRECT PANEL -->
+  <div class="card glow stack">
+    <div class="mode-tabs" role="tablist" aria-label="Music Studio modes">
+      <button type="button" class="active" data-mode="text2music">Song Studio</button>
+      <button type="button" data-mode="soundtrack">Soundtrack</button>
+      <button type="button" data-mode="cover">Remix / Cover</button>
+      <button type="button" data-mode="complete">Voice → Band</button>
+    </div>
+
+    <!-- MODE 1: SONG STUDIO -->
+    <div class="stack mode-pane" id="pane-text2music">
+      <div class="row">
+        <input id="idea-input" type="text" placeholder="1-line idea (e.g. late-night Cairo synthwave about chasing dreams)" style="flex:1 1 220px">
+        <button class="small" type="button" id="draft-btn">✨ Draft Lyrics (0 cr)</button>
+      </div>
+      <label>Style Prompt (Caption)
+        <textarea id="caption" rows="2" maxlength="512" placeholder="warm indie synth-pop, lush Juno pads, crisp acoustic drums, 116 BPM in A minor"></textarea>
+      </label>
+      <div class="field-grid">
+        <label>Cast a Singer (Timbre)
+          <select id="vocal-preset"></select>
+        </label>
+        <label>Language
+          <select id="vocal-lang">
+            <option value="en" selected>English</option>
+            <option value="ar">Arabic / Masry</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="ja">Japanese</option>
+            <option value="zh">Chinese</option>
+            <option value="ko">Korean</option>
+            <option value="hi">Hindi</option>
+          </select>
+        </label>
+        <label>Quality
+          <select id="quality">
+            <option value="fast" selected>Fast XL Turbo (1 cr)</option>
+            <option value="hd">HD Master SFT (2 cr)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="justify-content:space-between">
+        <label style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--ink)">
+          <input id="instrumental" type="checkbox"> Instrumental only
+        </label>
+        <div class="chips" id="section-chips">
+          <button type="button" class="chip" data-tag="Intro">+ Intro</button>
+          <button type="button" class="chip" data-tag="Verse">+ Verse</button>
+          <button type="button" class="chip" data-tag="Chorus">+ Chorus</button>
+          <button type="button" class="chip" data-tag="Bridge">+ Bridge</button>
+          <button type="button" class="chip" data-tag="Drop">+ Drop</button>
+          <button type="button" class="chip" data-tag="Outro">+ Outro</button>
+        </div>
+      </div>
+      <label>Lyrics <span class="dim" style="text-transform:none;letter-spacing:0;font-weight:500">· UPPERCASE = belted vocal · (parentheses) = backing vocal</span>
+        <textarea id="lyrics" rows="7" maxlength="4096" placeholder="[Verse 1]&#10;Write your lyrics here or click Draft Lyrics above..."></textarea>
+      </label>
+      <details>
+        <summary style="cursor:pointer;color:var(--accent);font-weight:650;font-size:13.5px">Musical Controls (BPM, Key, Duration, Seed &amp; Reference Audio)</summary>
+        <div class="field-grid" style="margin-top:10px">
+          <label>BPM<input id="bpm" type="number" min="30" max="300" placeholder="Auto"></label>
+          <label>Key / Scale<input id="keyscale" type="text" placeholder="e.g. A minor"></label>
+          <label>Time Sig
+            <select id="timesig">
+              <option value="4/4" selected>4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="6/8">6/8</option>
+              <option value="2/4">2/4</option>
+            </select>
+          </label>
+          <label>Duration (sec)<input id="duration" type="number" min="10" max="600" value="90"></label>
+          <label>Seed (-1 random)<input id="seed" type="number" value="-1"></label>
+        </div>
+        <label style="margin-top:10px">Optional Vocal/Style Reference Audio (WAV/MP3)
+          <input id="ref-audio" type="file" accept="audio/*">
+        </label>
+      </details>
+    </div>
+
+    <!-- MODE 2: SOUNDTRACK & JINGLE ENGINE -->
+    <div class="stack mode-pane" id="pane-soundtrack" hidden>
+      <div class="preset-cards" id="soundtrack-presets"></div>
+      <label>Custom Direction
+        <textarea id="st-caption" rows="2" maxlength="512" placeholder="Adjust the mood, instruments, or tempo..."></textarea>
+      </label>
+      <div class="field-grid">
+        <label>Duration (sec)<input id="st-duration" type="number" min="10" max="600" value="60"></label>
+        <label>Fade Out (sec)<input id="st-fade" type="number" min="0" max="6" step="0.5" value="0"></label>
+        <label style="justify-content:flex-end">
+          <span style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--ink)">
+            <input id="st-loop" type="checkbox" checked> Seamless Loop Crossfade
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- MODE 3: REMIX & COVER -->
+    <div class="stack mode-pane" id="pane-cover" hidden>
+      <label>Source Audio (upload or use active track on right)
+        <input id="cover-file" type="file" accept="audio/*">
+      </label>
+      <div class="row">
+        <button class="small" type="button" id="analyze-btn">🔍 Analyze Track BPM / Key / Lyrics (0 cr)</button>
+        <span class="dim" id="analyze-status" style="font-size:12.5px"></span>
+      </div>
+      <label>Target Style / Genre
+        <textarea id="cover-caption" rows="2" maxlength="512" placeholder="reimagine as 1980s Tokyo city-pop with slap bass and bright brass"></textarea>
+      </label>
+      <label>Structure Lock (<span id="cover-lock-val">0.75</span>)
+        <input id="cover-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.75">
+      </label>
+      <label>Optional Rewritten Lyrics
+        <textarea id="cover-lyrics" rows="4" placeholder="Leave blank to keep original melody/lyrics, or type new lyrics..."></textarea>
+      </label>
+    </div>
+
+    <!-- MODE 4: VOICE -> BAND (XL-BASE) -->
+    <div class="stack mode-pane" id="pane-complete" hidden>
+      <p class="dim" style="font-size:13.5px;margin:0">Powered by <b>ACE-Step 1.5 XL Base</b> (<code>complete</code>): record a vocal hook or upload a Voxa / Zonos Studio voice clip, and we build a studio band around it.</p>
+      <div class="row">
+        <button class="small" type="button" id="mic-btn">🎙 Record Vocal Hook</button>
+        <input id="complete-file" type="file" accept="audio/*" style="flex:1">
+      </div>
+      <span class="dim" id="mic-status" style="font-size:12.5px"></span>
+      <label>Backing Instruments to Add</label>
+      <div class="chips" id="complete-tracks">
+        <button type="button" class="chip active" data-inst="drums">drums</button>
+        <button type="button" class="chip active" data-inst="bass">bass</button>
+        <button type="button" class="chip active" data-inst="guitar">guitar</button>
+        <button type="button" class="chip active" data-inst="keyboard">keyboard</button>
+        <button type="button" class="chip" data-inst="strings">strings</button>
+        <button type="button" class="chip" data-inst="synth">synth</button>
+        <button type="button" class="chip" data-inst="brass">brass</button>
+        <button type="button" class="chip" data-inst="percussion">percussion</button>
+      </div>
+      <label>Arrangement Style
+        <textarea id="complete-caption" rows="2" placeholder="warm neo-soul live band arrangement, lush Rhodes and tight pocket drums"></textarea>
+      </label>
+    </div>
+
+    <!-- PRE-FLIGHT COMPILER BANNER -->
+    <div class="preflight" id="preflight-box">
+      <div id="preflight-route">Engine: <b>acestep-v15-xl-turbo</b> · Cost: <b>1 credit</b></div>
+      <div id="preflight-notes"></div>
+    </div>
+
+    <div class="row">
+      <button class="primary" type="button" id="generate-btn">Generate Music (1 credit)</button>
+    </div>
+    <p class="status" id="gen-status" role="status"></p>
+  </div>
+
+  <!-- RIGHT: INTERACTIVE STAGE & PRODUCTION DECK -->
+  <div class="stack">
+    <div class="card stack">
+      <div class="card-head" style="justify-content:space-between;flex-wrap:wrap">
+        <div>
+          <h2 id="track-title">Demo · Late-Night Cairo Lo-Fi Bed</h2>
+          <p class="sub" id="track-meta">86 BPM · A minor · Interactive Demo (0 GPU cost)</p>
+        </div>
+        <div class="row">
+          <button class="small" type="button" id="play-btn">▶ Play</button>
+          <button class="small" type="button" id="duck-btn" title="Test how a podcast host voice sounds over this music">🎙 Test Speech Ducking</button>
+        </div>
+      </div>
+
+      <div class="stage-wave" id="wave-wrap" title="Click to seek · Drag to select region for Repaint or Add Layer">
+        <canvas id="wave-canvas" width="760" height="110"></canvas>
+      </div>
+      <div class="stage-meta">
+        <span id="time-readout">0:00 / 0:12</span>
+        <span id="region-readout">Region: Full track (drag waveform or click a lyric line)</span>
+      </div>
+
+      <audio id="audio-el" hidden crossorigin="anonymous"></audio>
+
+      <div class="lrc-box" id="lrc-box" aria-label="Synced lyrics"></div>
+
+      <!-- PRODUCTION DECK (4 CONTEXTUAL TOOLS) -->
+      <div class="deck-tabs" role="tablist">
+        <button type="button" class="active" data-deck="repaint">Fix a Line (Repaint)</button>
+        <button type="button" data-deck="lego">Add Layer (Lego)</button>
+        <button type="button" data-deck="stems">12-Stem Mixer</button>
+        <button type="button" data-deck="export">Export &amp; Voxa Send</button>
+      </div>
+
+      <div class="stack deck-pane" id="deck-repaint">
+        <div class="field-grid">
+          <label>Start (sec)<input id="rp-start" type="number" step="0.5" min="0" value="0"></label>
+          <label>End (sec, -1 = end)<input id="rp-end" type="number" step="0.5" min="-1" value="6"></label>
+        </div>
+        <label>Updated Lyrics or Style for Selected Region
+          <textarea id="rp-lyrics" rows="2" placeholder="Type replacement line or leave blank to re-roll instrumentation..."></textarea>
+        </label>
+        <div class="row">
+          <button class="small" type="button" id="rp-extend-btn">Set to Extend Ending (-1)</button>
+          <button class="primary" type="button" id="rp-run-btn">Repaint Region (1 cr)</button>
+        </div>
+      </div>
+
+      <div class="stack deck-pane" id="deck-lego" hidden>
+        <p class="dim" style="font-size:12.5px;margin:0">Uses <b>ACE-Step 1.5 XL Base</b> (<code>lego</code>) to overdub one isolated instrument over your selected waveform region.</p>
+        <div class="field-grid">
+          <label>Instrument Layer<select id="lego-track"></select></label>
+          <label>Style Note<input id="lego-caption" type="text" placeholder="e.g. soaring emotional violin solo"></label>
+        </div>
+        <button class="primary" type="button" id="lego-run-btn">Add Instrument Layer (2 cr)</button>
+      </div>
+
+      <div class="stack deck-pane" id="deck-stems" hidden>
+        <div class="row">
+          <select id="extract-track" style="flex:1"></select>
+          <button class="small" type="button" id="extract-one-btn">Extract Stem (2 cr)</button>
+          <button class="primary" type="button" id="extract-pack-btn">6-Stem Studio Pack (4 cr)</button>
+        </div>
+        <div class="stack" id="stems-list">
+          <p class="dim" style="font-size:13px;margin:0">Extract any of the 12 ACE-Step stems or a full 6-stem pack to solo/mute layers and download a ZIP.</p>
+        </div>
+      </div>
+
+      <div class="stack deck-pane" id="deck-export" hidden>
+        <div class="row">
+          <button class="small" type="button" id="dl-wav-btn">⬇ Download WAV</button>
+          <button class="small" type="button" id="dl-lrc-btn">⬇ Download .LRC</button>
+          <button class="small" type="button" id="video-btn">🎬 Export Lyric Video (0 cr)</button>
+        </div>
+        <div class="row">
+          <button class="primary" type="button" id="send-voxa-btn">★ Save to Voxa Soundtrack Library (Podcasts / Shows / Books)</button>
+        </div>
+        <p class="dim" id="export-status" style="font-size:12.5px;margin:0"></p>
+      </div>
+    </div>
+
+    <!-- LOCAL TRACK LIBRARY -->
+    <div class="card stack">
+      <div class="card-head">
+        <div><h2>Your Music &amp; Soundtrack Library</h2><p class="sub">Saved locally on this device · shared with Podcasts, Audiobooks &amp; Shows</p></div>
+      </div>
+      <ul class="lib-list" id="lib-list"></ul>
+    </div>
+  </div>
+</section>
+</main>
+{{FOOTER}}
+<script type="module" src="/music.js?v={{MUSIC_VERSION}}"></script>
+</body></html>

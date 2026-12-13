@@ -1,6 +1,6 @@
 {
-  "name": "Voxa Reader",
-  "short_name": "Voxa",
+  "name": "Voxa Audio Lab",
+  "short_name": "Voxa Lab",
   "description": "Words, out loud. Read any text aloud with natural AI voices.",
   "id": "/listen",
   "start_url": "/listen?source=app",

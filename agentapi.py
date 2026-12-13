@@ -1345,7 +1345,42 @@ class Api:
         m = re.fullmatch(r'/v1/jobs/([0-9a-f]{16})/lines/(\d+)', path)
         if m and method in ('PATCH', 'POST'):
             return 202, self.edit_line(owner, base, m.group(1), m.group(2), body.get('text'), body.get('voice')), None, None
+        if method == 'POST' and path == '/v1/music':
+            return 202, self.create_music(owner, base, body), None, None
+        m = re.fullmatch(r'/v1/music/([0-9a-f]{32})', path)
+        if m and method == 'GET':
+            return 200, self.get_music_job(base, m.group(1)), None, None
         raise ApiError(404, 'Not found. See /v1/docs.')
+
+    def create_music(self, owner, base, body):
+        """Submit an ACE-Step 1.5 XL music job via REST or MCP."""
+        import music
+        try:
+            compiled = music.compile_song_request(body or {})
+        except music.MusicError as e:
+            raise ApiError(e.status, e.message)
+        job, _ = self.server.get_music().submit(f'api:{owner}', compiled, charge_credits=False)
+        return self._format_music_job(base, job)
+
+    def get_music_job(self, base, job_id):
+        job = self.server.get_music().public_job(job_id)
+        if job is None:
+            raise ApiError(404, f'Music job {job_id!r} not found.')
+        return self._format_music_job(base, job)
+
+    @staticmethod
+    def _format_music_job(base, job):
+        out = dict(job)
+        if out.get('result') and out['result'].get('audio_url'):
+            res = dict(out['result'])
+            if res['audio_url'].startswith('/'):
+                res['audio_url'] = f"{base}{res['audio_url']}"
+            if res.get('stems_zip_url') and res['stems_zip_url'].startswith('/'):
+                res['stems_zip_url'] = f"{base}{res['stems_zip_url']}"
+            if res.get('stems'):
+                res['stems'] = {k: (f'{base}{v}' if v.startswith('/') else v) for k, v in res['stems'].items()}
+            out['result'] = res
+        return out
 
     # -- MCP (Streamable HTTP, JSON responses) -----------------------------------------------------
     TOOLS = [
@@ -1383,6 +1418,28 @@ class Api:
          'inputSchema': {'type': 'object', 'required': ['job_id', 'line'], 'properties': {
              'job_id': {'type': 'string'}, 'line': {'type': 'integer'}, 'text': {'type': 'string'}, 'voice': {'type': 'string'}}}},
         {'name': 'cancel_job', 'description': 'Stop a job that is still being made.',
+         'inputSchema': {'type': 'object', 'required': ['job_id'], 'properties': {'job_id': {'type': 'string'}}}},
+        {'name': 'make_music', 'description': 'Generate studio music, a podcast jingle, or a seamless looping background bed with ACE-Step 1.5 XL. Poll get_music_job until status is "done".',
+         'inputSchema': {'type': 'object', 'required': ['caption'], 'properties': {
+             'caption': {'type': 'string', 'description': 'Style, genre, mood, and instruments'},
+             'lyrics': {'type': 'string', 'description': 'Structured lyrics ([Verse], [Chorus]) or omit for instrumental'},
+             'instrumental': {'type': 'boolean'},
+             'task_type': {'type': 'string', 'enum': ['text2music', 'soundtrack', 'cover']},
+             'soundtrack_preset': {'type': 'string', 'enum': ['podcast_intro', 'podcast_bed', 'chapter_transition', 'trailer_bumper']},
+             'bpm': {'type': 'integer'}, 'keyscale': {'type': 'string'}, 'duration': {'type': 'integer'},
+             'vocal_language': {'type': 'string'}, 'quality': {'type': 'string', 'enum': ['fast', 'hd']}}}},
+        {'name': 'repaint_music', 'description': 'Regenerate a specific time region (or extend the ending with repainting_end=-1) of an existing music job.',
+         'inputSchema': {'type': 'object', 'required': ['src_job_id', 'repainting_start', 'repainting_end'], 'properties': {
+             'src_job_id': {'type': 'string'}, 'repainting_start': {'type': 'number'}, 'repainting_end': {'type': 'number'},
+             'caption': {'type': 'string'}, 'lyrics': {'type': 'string'}}}},
+        {'name': 'extract_stem', 'description': 'Extract an isolated stem (vocals, drums, bass, guitar, keyboard, strings, synth, etc.) or full 6-stem studio pack using ACE-Step 1.5 XL Base.',
+         'inputSchema': {'type': 'object', 'required': ['src_job_id'], 'properties': {
+             'src_job_id': {'type': 'string'}, 'track_name': {'type': 'string'}, 'pack': {'type': 'boolean'}}}},
+        {'name': 'vocal_to_bgm', 'description': 'Turn a dry vocal or solo track into a full studio band arrangement using ACE-Step 1.5 XL Base (complete).',
+         'inputSchema': {'type': 'object', 'required': ['caption'], 'properties': {
+             'src_job_id': {'type': 'string'}, 'caption': {'type': 'string'},
+             'complete_tracks': {'type': 'array', 'items': {'type': 'string'}}}}},
+        {'name': 'get_music_job', 'description': 'Check status of a music job and retrieve its WAV audio URL, LRC lyrics, and stem links.',
          'inputSchema': {'type': 'object', 'required': ['job_id'], 'properties': {'job_id': {'type': 'string'}}}},
     ]
     # Free and keyless: the audio is made in the user's browser, not on Voxa's server.
@@ -1436,7 +1493,10 @@ class Api:
         'list_jobs': ('Recent jobs', True), 'make_speech': ('Read a text aloud', False),
         'create_podcast': ('Make a podcast', False), 'create_audiobook': ('Make an audiobook', False),
         'edit_line': ('Remake one line', 'destructive'), 'cancel_job': ('Stop a job', 'destructive'),
-        'open_audio': ('Play a saved file', False)}
+        'open_audio': ('Play a saved file', False),
+        'make_music': ('Generate studio music', False), 'repaint_music': ('Repaint music region', False),
+        'extract_stem': ('Extract music stems', False), 'vocal_to_bgm': ('Add backing band to vocals', False),
+        'get_music_job': ('Music job status', True)}
 
     DEVICE_INSTRUCTIONS = ("Voxa reads podcasts and texts aloud in the user's own browser, free. Write the script "
                            '("Name: line" turns, optional "# Title" and "## Part" headings) and call play_on_device; '
@@ -1511,6 +1571,17 @@ class Api:
             return self.edit_line(owner, base, a.get('job_id'), a.get('line'), a.get('text'), a.get('voice'))
         if name == 'cancel_job':
             return self.cancel_job(owner, base, a.get('job_id'))
+        if name == 'make_music':
+            return self.create_music(owner, base, a)
+        if name == 'repaint_music':
+            return self.create_music(owner, base, {**a, 'task_type': 'repaint'})
+        if name == 'extract_stem':
+            task = 'extract_pack' if a.get('pack') else 'extract'
+            return self.create_music(owner, base, {**a, 'task_type': task})
+        if name == 'vocal_to_bgm':
+            return self.create_music(owner, base, {**a, 'task_type': 'complete'})
+        if name == 'get_music_job':
+            return self.get_music_job(base, a.get('job_id'))
         if name == 'open_audio' and self.out_dir:
             return self.open_audio(owner, a.get('job_id'))
         raise ApiError(400, f'Unknown tool {name!r}.')

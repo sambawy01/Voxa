@@ -1,0 +1,65 @@
+name: Music GPU service (Modal ACE-Step 1.5 XL)
+
+# Deploys gpu/ace_modal_app.py to Modal (L4 GPUs for AceFast + AceBase) with one click.
+# Needs three repository secrets:
+#   MODAL_TOKEN_ID, MODAL_TOKEN_SECRET  a Modal API token (modal.com > Settings > API Tokens)
+#   VOXA_ACE_TOKEN                      any long random string; Fly needs the same one
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: music-gpu-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      VOXA_ACE_TOKEN: ${{ secrets.VOXA_ACE_TOKEN }}
+    steps:
+      - name: Check the secrets
+        id: check
+        run: |
+          missing=""
+          for name in MODAL_TOKEN_ID MODAL_TOKEN_SECRET VOXA_ACE_TOKEN; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Not deploying: add these repository secrets, then re-run:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.ready == 'true'
+        with:
+          python-version: '3.11'
+
+      - name: Install Modal client
+        if: steps.check.outputs.ready == 'true'
+        run: pip install modal==1.6.2
+
+      - name: Create Modal secret
+        if: steps.check.outputs.ready == 'true'
+        run: modal secret create voxa-ace-gpu VOXA_ACE_TOKEN="$VOXA_ACE_TOKEN" --force > /dev/null
+
+      - name: Deploy ACE-Step 1.5 XL on Modal L4
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          modal deploy gpu/ace_modal_app.py 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[A-Za-z0-9.-]+\.modal\.run' deploy.log | head -1)
+          {
+            echo "## ACE-Step 1.5 XL Music GPU deployed"
+            echo
+            echo "URL: \`$url\`"
+            echo
+            echo "Set on Fly: \`VOXA_ACE_URL=$url\` and \`VOXA_ACE_TOKEN\` = the same value as this repository's secret."
+          } >> "$GITHUB_STEP_SUMMARY"
+          curl -fsS --retry 5 --retry-delay 20 --max-time 600 "$url/health" && echo

@@ -45,9 +45,26 @@ image = (
         'scipy',
         'fastapi[standard]',
         'huggingface_hub',
-        'git+https://github.com/ace-step/ACE-Step-1.5.git',
+        'transformers>=4.49',
+        'accelerate>=1.2',
+        'diffusers>=0.32',
+        'einops>=0.8',
+        'loguru',
+        'safetensors',
+        'pyyaml',
+        'tqdm',
+        'diskcache',
+        'vector-quantize-pytorch',
+        'num2words',
+        'spacy',
+        'packaging',
     )
-    .env({'HF_HOME': '/weights/hf', 'ACESTEP_CACHE_DIR': '/weights/acestep'})
+    .run_commands(
+        'git clone --depth 1 https://github.com/ace-step/ACE-Step-1.5.git /opt/acestep',
+        'if [ -d /opt/acestep/acestep/third_parts/nano-vllm ]; then pip install --no-deps /opt/acestep/acestep/third_parts/nano-vllm; fi',
+        'pip install --no-deps -e /opt/acestep',
+    )
+    .env({'HF_HOME': '/weights/hf', 'ACESTEP_CACHE_DIR': '/weights/acestep', 'PYTHONPATH': '/opt/acestep'})
 )
 
 

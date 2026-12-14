@@ -15,7 +15,7 @@ jobs:
       - name: Install test dependencies
         run: pip install cryptography numpy
       - name: Compile
-        run: python -m py_compile server.py billing.py podcast.py agentapi.py scripts/smoke.py
+        run: python -m py_compile server.py billing.py credits_store.py music.py podcast.py agentapi.py gpu/ace_modal_app.py scripts/smoke.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22

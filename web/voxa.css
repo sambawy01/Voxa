@@ -114,8 +114,10 @@ code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); 
   font: 800 21px/1 var(--font-display); letter-spacing: -.03em;
 }
 .logo svg { width: 36px; height: 36px; flex: none; filter: drop-shadow(0 6px 18px rgba(94, 23, 235, .7)) }
-.wordmark { font: 900 21px/1 var(--font-display); letter-spacing: .04em; color: #fff }
-.slogan { font: 500 11px/1 var(--font); letter-spacing: .28em; text-transform: uppercase; color: var(--dim); margin-left: 4px }
+.brand-lockup { display: inline-flex; flex-direction: column; gap: 2px; line-height: 1 }
+.wordmark { font: 900 20px/1 var(--font-display); letter-spacing: .04em; color: #fff }
+.brand-sub { font: 700 9.5px/1 var(--font); letter-spacing: .24em; text-transform: uppercase; color: #c4b5fd }
+.slogan { font: 500 11px/1 var(--font); letter-spacing: .22em; text-transform: uppercase; color: var(--dim); margin-left: 6px }
 .logo:hover { color: var(--ink) }
 .tabs {
   display: flex; gap: 4px; padding: 4px; margin: 0 auto;
@@ -133,6 +135,7 @@ code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); 
 body[data-page=studio] .tabs a[data-tab=studio],
 body[data-page=book] .tabs a[data-tab=book],
 body[data-page=podcast] .tabs a[data-tab=podcast],
+body[data-page=music] .tabs a[data-tab=music],
 body[data-page=pricing] .tabs a[data-tab=pricing],
 body[data-page=integrations] .tabs a[data-tab=integrations],
 body[data-page=zstudio] .tabs a[data-tab=zstudio],

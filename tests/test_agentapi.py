@@ -175,7 +175,8 @@ class McpTest(unittest.TestCase):
         self.assertIsNone(api.mcp({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, KEY, 'http://x'))
         names = [t['name'] for t in self.call(api, 'tools/list')['result']['tools']]
         self.assertEqual(names, ['list_device_voices', 'play_on_device', 'list_languages', 'list_voices', 'make_speech', 'create_podcast', 'create_audiobook',
-                                 'get_job', 'list_jobs', 'edit_line', 'cancel_job'])
+                                 'get_job', 'list_jobs', 'edit_line', 'cancel_job',
+                                 'make_music', 'repaint_music', 'extract_stem', 'vocal_to_bgm', 'get_music_job'])
         res = self.call(api, 'tools/call', {'name': 'create_podcast', 'arguments': {
             'script': SCRIPT, 'voices': {'Maya': 'lina-a', 'Leo': 'adam-a'}}})['result']
         self.assertFalse(res.get('isError'))

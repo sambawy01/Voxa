@@ -1,26 +1,30 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Voxa Pricing</title>
+<title>Voxa Audio Lab · Pricing</title>
 {{HEAD}}<style>
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;align-items:stretch;max-width:820px;width:100%;margin:0 auto}
-.plan{gap:16px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:stretch;max-width:1060px;width:100%;margin:0 auto}
+.plan{gap:15px}
 .plan .tier{display:flex;align-items:center;gap:10px;font:800 13px var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:#aeb5d6}
-.plan .tier svg{width:30px;height:30px;flex:none}
-.plan .price{font:820 40px/1 var(--font-display);letter-spacing:-.03em}
-.plan .price small{font-size:15px;font-weight:600;color:var(--dim);letter-spacing:0}
-.plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.plan li{display:flex;gap:10px;align-items:flex-start;color:var(--ink-2);font-size:14.5px}
-.plan li svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--mint)}
-.plan li.dim svg{color:var(--dim)}
+.plan .tier svg{width:28px;height:28px;flex:none}
+.plan .price{font:820 38px/1 var(--font-display);letter-spacing:-.03em}
+.plan .price small{font-size:14px;font-weight:600;color:var(--dim);letter-spacing:0}
+.plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.plan li{display:flex;gap:9px;align-items:flex-start;color:var(--ink-2);font-size:14px;line-height:1.45}
+.plan li svg{flex:none;width:17px;height:17px;margin-top:2px;color:var(--mint)}
 .plan .cta{margin-top:auto}
 .plan.best{background:linear-gradient(180deg,rgba(94,23,235,.22),rgba(34,211,238,.06));box-shadow:var(--shadow),0 0 90px -25px rgba(94,23,235,.8)}
 .plan.best::before{padding:1.5px;background:linear-gradient(140deg,#a78bfa,#5e17eb 45%,#22d3ee)}
-.badge{position:absolute;top:16px;right:16px;padding:4px 11px;border-radius:99px;background:var(--grad);color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;box-shadow:var(--glow)}
+.badge{position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:99px;background:var(--grad);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;box-shadow:var(--glow)}
+.pack-banner{max-width:1060px;width:100%;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;background:linear-gradient(120deg,rgba(34,211,238,.12),rgba(139,92,246,.14))}
+.pack-banner .pack-price{font:820 30px/1 var(--font-display)}
 .btn-primary,.btn-ghost{width:100%}
-.compare{max-width:820px;width:100%;margin:0 auto}
+.compare{max-width:1060px;width:100%;margin:0 auto}
 .compare td:first-child{color:var(--ink);font-weight:600}
 .compare td,.compare th{text-align:center}
 .compare td:first-child,.compare th:first-child{text-align:left}
+.billing-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);margin-top:4px}
+.billing-toggle button{border:0;background:transparent;color:var(--dim);padding:7px 14px;border-radius:999px;font:700 13px var(--font);cursor:pointer}
+.billing-toggle button.active{background:var(--grad);color:#fff;box-shadow:var(--glow)}
 </style></head>
 <body data-page="pricing">
 <header class="topbar"><div class="topbar-in">
@@ -28,59 +32,123 @@
 </div></header>
 <main class="wrap">
 <section class="hero center">
-  <span class="eyebrow"><span class="dot"></span>Two plans, one free account</span>
-  <h1 class="display sm">Start with <span class="grad-text">Voxa Lite.</span> Step up to Studio.</h1>
-  <p class="lead">Both plans need a free account. On-device voices are unlimited on both. The difference is how much of the Studio voices, the ones made on our servers in nine languages, you can use each day.</p>
+  <span class="eyebrow"><span class="dot"></span>Voxa Audio Lab · Direct Stripe Checkout</span>
+  <h1 class="display sm">Voice, podcasts &amp; <span class="grad-text">studio music</span> in one lab.</h1>
+  <p class="lead">Unlimited on-device voices are free forever. Upgrade for Studio voices, AI podcasts, and full ACE-Step 1.5 XL music creation—or grab a \$3 credit pack with no subscription.</p>
+  <div class="billing-toggle" role="tablist" aria-label="Billing period">
+    <button type="button" class="active" data-period="monthly">Monthly</button>
+    <button type="button" data-period="annual">Annual (Save 25%)</button>
+  </div>
 </section>
 
 <section class="plans">
   <div class="card plan">
-    <span class="tier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>Voxa Lite</span>
-    <div class="price">$0 <small>free, with an account</small></div>
+    <span class="tier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>Voxa Lite</span>
+    <div class="price">$0 <small>free account</small></div>
     <ul>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Unlimited on-device voices</b>: 21 English and 2 Chinese voices that run on your phone or computer, free and offline</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b data-limit="free">{{FREE_DAILY}}</b> Studio characters a day: about 1½ minutes of audio to try all 57 voices in nine languages</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>Whole audiobooks with on-device voices</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b data-pod="free">1</b> AI podcast script a day, episodes up to <b data-podmin="free">{{PODCAST_MINUTES_FREE}}</b> minutes</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>Voxa Reader: listen to copied text with on-device voices</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>Unlimited on-device voices</b> in 49 languages, offline &amp; private</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>4 Welcome Music Credits</b> on verified sign-in + interactive stem demos</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b data-limit="free">{{FREE_DAILY}}</b> Studio voice characters/day + <b data-pod="free">1</b> AI podcast/day</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span>0-credit AI lyric writer, song blueprint &amp; browser lyric-video export</span></li>
     </ul>
-    <a class="btn-ghost cta" href="/">Sign in free</a>
+    <a class="btn-ghost cta" href="/music">Start free in the Lab</a>
   </div>
+
   <div class="card plan best">
-    <span class="badge">Recommended</span>
-    <span class="tier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>Voxa Studio</span>
-    <div class="price"><span class="grad-text">{{PRICE_LABEL}}</span></div>
+    <span class="badge">Most Popular</span>
+    <span class="tier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Voxa Studio</span>
+    <div class="price"><span class="grad-text" id="studio-price">$5</span> <small id="studio-period">/ month</small></div>
     <ul>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Everything in Voxa Lite</b>, including unlimited on-device voices</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b data-limit="paid">{{PAID_DAILY}}</b> Studio characters a day: about 11 minutes of audio in any of the nine languages</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>Faster Studio voices on dedicated servers, ahead of the queue</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b data-pod="paid">20</b> AI podcast scripts a day, episodes up to <b data-podmin="paid">{{PODCAST_MINUTES_PAID}}</b> minutes</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>Voxa Reader with Studio voices, which keep reading while the screen is locked</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>Cancel any time with <b>Manage plan</b>. 14-day refunds: see the <a href="/refunds">refund policy</a>.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b id="studio-credits">200 Music Credits / mo</b> (~200 songs, jingles, covers or line repaints)</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>Soundtrack &amp; Jingle Engine:</b> seamless loops &amp; 1-click send to Podcasts/Shows</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>48 kHz WAV &amp; MP3</b> downloads with commercial creator rights</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b data-limit="paid">{{PAID_DAILY}}</b> Studio voice chars/day + <b data-pod="paid">20</b> AI podcasts/day (up to <b data-podmin="paid">{{PODCAST_MINUTES_PAID}}</b> min)</span></li>
     </ul>
-    <a class="btn-primary cta" href="/">Sign in and choose Voxa Studio</a>
+    <button class="btn-primary cta" type="button" data-buy="studio_monthly" id="studio-cta">Choose Voxa Studio</button>
+  </div>
+
+  <div class="card plan">
+    <span class="tier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>Voxa Producer</span>
+    <div class="price">$12 <small>/ month</small></div>
+    <ul>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>600 Music Credits / mo</b> (3× more credits + priority L4 GPU lane)</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>4-Take Auto-Ranker</b> + lossless <b>FLAC 12-Stem Studio Packs</b></span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span>Full <code>xl-base</code> suite: <b>Add Layer</b>, <b>12-Stem Split</b> &amp; <b>Vocal→Band</b></span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5L20 7"/></svg><span><b>MCP &amp; REST API</b> music generation tools for Claude &amp; custom apps</span></li>
+    </ul>
+    <button class="btn-ghost cta" type="button" data-buy="producer_monthly">Choose Voxa Producer</button>
+  </div>
+</section>
+
+<section class="card pack-banner">
+  <div>
+    <span class="eyebrow"><span class="dot"></span>No subscription required</span>
+    <h2 style="margin-top:8px">Micro Credit Pack · <span class="grad-text">120 Non-Expiring Credits</span></h2>
+    <p class="dim" style="margin-top:4px">Perfect for a podcast season, YouTube soundtrack, or weekend song session. Credits never expire and stack with any plan.</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px">
+    <span class="pack-price">$3 <small style="font-size:13px;color:var(--dim)">one-time</small></span>
+    <button class="btn-primary" style="width:auto;padding:12px 22px" type="button" data-buy="pack_micro">Buy 120 Credits</button>
   </div>
 </section>
 
 <section class="card flat compare">
-  <div class="card-head"><div><h2>Side by side</h2></div></div>
+  <div class="card-head"><div><h2>Credit Costs (1 Credit = 1 Standard XL Track)</h2><p class="sub">Failed GPU jobs are automatically refunded. Writing lyrics and analyzing tracks are always free.</p></div></div>
   <div class="table-scroll"><table>
-    <tr><th></th><th>Voxa Lite</th><th>Voxa Studio</th></tr>
-    <tr><td>On-device voices (49 languages)</td><td>Unlimited</td><td>Unlimited</td></tr>
-    <tr><td>Studio voices, 9 languages</td><td><span data-limit="free">{{FREE_DAILY}}</span> characters a day</td><td><span data-limit="paid">{{PAID_DAILY}}</span> characters a day</td></tr>
-    <tr><td>Generation speed</td><td>Shared queue</td><td>Dedicated servers, priority</td></tr>
-    <tr><td>Audiobooks</td><td>On-device voices</td><td>On-device or Studio voices</td></tr>
-    <tr><td>AI podcasts</td><td><span data-pod="free">1</span> a day, up to <span data-podmin="free">{{PODCAST_MINUTES_FREE}}</span> min</td><td><span data-pod="paid">20</span> a day, up to <span data-podmin="paid">{{PODCAST_MINUTES_PAID}}</span> min</td></tr>
-    <tr><td>Reader with the screen locked</td><td>On-device voices may pause</td><td>Studio voices keep reading</td></tr>
-    <tr><td>Hear every voice first</td><td>Free</td><td>Free</td></tr>
+    <tr><th>Studio Action</th><th>Model Engine</th><th>Credits</th></tr>
+    <tr><td>AI Lyric Writer, Song Blueprint, Track Analyzer &amp; Lyric Video</td><td>5Hz LM / Browser</td><td><b>0 (Free)</b></td></tr>
+    <tr><td>Full Song, Podcast Jingle, Seamless Loop Bed, Cover, or Line Repaint</td><td>ACE-Step 1.5 XL Turbo</td><td><b>1</b></td></tr>
+    <tr><td>HD Master Song, Add Instrument Layer (Lego), Single Stem, or Vocal→Band</td><td>ACE-Step 1.5 XL SFT / Base</td><td><b>2</b></td></tr>
+    <tr><td>Full Multi-Stem Studio Pack ZIP (Vocals, Drums, Bass, Instruments)</td><td>ACE-Step 1.5 XL Base</td><td><b>4</b></td></tr>
   </table></div>
 </section>
-<p class="small-print" style="text-align:center">Studio characters reset at midnight UTC. Renews automatically; sales tax or VAT is added at checkout where it applies. Payments are handled by Paddle, our reseller and merchant of record.</p>
-<p class="small-print" style="text-align:center">Questions: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>. Voxa is run by {{OPERATOR}}.</p>
+<p class="small-print" id="buy-status" style="text-align:center"></p>
+<p class="small-print" style="text-align:center">Payments are processed securely by Stripe (Apple Pay, Google Pay &amp; cards). Cancel subscriptions any time via Manage plan. See <a href="/terms">terms</a> and <a href="/refunds">refund policy</a>.</p>
+<p class="small-print" style="text-align:center">Questions: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>. Voxa Audio Lab is run by {{OPERATOR}}.</p>
 </main>
 {{FOOTER}}
 <script>
-// Show the allowances the server actually applies.
+let annual = false;
+document.querySelectorAll('.billing-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    annual = btn.dataset.period === 'annual';
+    document.querySelectorAll('.billing-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('studio-price').textContent = annual ? '$3.75' : '$5';
+    document.getElementById('studio-period').textContent = annual ? '/ mo (billed $45/yr)' : '/ month';
+    document.getElementById('studio-credits').textContent = annual ? '220 Music Credits / mo' : '200 Music Credits / mo';
+    document.getElementById('studio-cta').dataset.buy = annual ? 'studio_annual' : 'studio_monthly';
+  });
+});
+
+document.querySelectorAll('[data-buy]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const st = document.getElementById('buy-status');
+    const plan = btn.dataset.buy;
+    st.textContent = 'Opening secure Stripe checkout…';
+    try {
+      const token = localStorage.getItem('voxa-access-token') || '';
+      const r = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        st.textContent = data.error || 'Sign in on the Speak or Music page first, then choose a plan.';
+        return;
+      }
+      if (data.checkout && data.checkout.url) {
+        location.href = data.checkout.url;
+      } else if (data.checkout) {
+        sessionStorage.setItem('voxa-checkout', JSON.stringify(data.checkout));
+        location.href = '/checkout';
+      }
+    } catch (e) {
+      st.textContent = 'Could not reach checkout right now. Please try again.';
+    }
+  });
+});
+
 fetch('/api/config').then(r => r.json()).then(c => {
   for (const el of document.querySelectorAll('[data-limit]')) { const n = (c.limits || {})[el.dataset.limit]; if (n) el.textContent = n.toLocaleString('en'); }
   for (const el of document.querySelectorAll('[data-pod]')) { const n = c.podcast && c.podcast.daily[el.dataset.pod]; if (n) el.textContent = n; }

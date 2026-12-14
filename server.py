@@ -46,8 +46,10 @@ import uuid
 
 import agentapi
 import analytics
-import episodes
 import billing
+import credits_store
+import episodes
+import music
 import podcast
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -160,10 +162,11 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # are filled from web_values().
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
-PLAIN_PAGES = {'/checkout'}
+PLAIN_PAGES = {'/checkout', '/music'}
 WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
+             '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js',
              '/podcast': 'podcast.html', '/player': 'player.html', '/integrations': 'integrations.html', '/storage': 'storage.html', '/shows': 'shows.html', '/stats': 'stats.html', '/claude': 'integrations.html', '/podcast.js': 'podcast.js', '/preview.js': 'preview.js',
              '/listen': 'listen.html', '/listen.js': 'listen.js', '/manifest.webmanifest': 'manifest.webmanifest',
              '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio-gate.js': 'zonos-studio-gate.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',
@@ -179,7 +182,10 @@ def web_values():
     """{{NAME}} placeholders for web/ pages. The shared head, top bar and footer come first, so
     placeholders inside them are filled too."""
     def version(name):
-        with open(os.path.join(WEB_DIR, name), 'rb') as f:
+        p = os.path.join(WEB_DIR, name)
+        if not os.path.exists(p):
+            return '0'
+        with open(p, 'rb') as f:
             return hashlib.sha256(f.read()).hexdigest()[:12]
 
     def partial(name):
@@ -196,6 +202,7 @@ def web_values():
             'CSS_VERSION': version('voxa.css'), 'PHONON_VERSION': PHONON_VERSION, 'PDFJS_VERSION': PDFJS_VERSION,
             'LAMEJS_VERSION': LAMEJS_VERSION, 'BOOK_VERSION': version('book.js'),
             'PODCAST_VERSION': version('podcast.js'), 'PREVIEW_VERSION': version('preview.js'),
+            'MUSIC_VERSION': version('music.js'), 'MUSIC_LOGIC_VERSION': version('music-logic.js'),
             'LISTEN_VERSION': version('listen.js'), 'LITE_VERSION': version('lite.js'),
             'HOJO_DIR': HOJO_DIR, 'TINYVOCA_DIR': TINYVOCA_DIR, 'ORT_VERSION': ORT_VERSION,
             'SUPERTONIC_DIR': SUPERTONIC_DIR, 'KALE_DIR': KALE_DIR, 'POCKET_WASM_DIR': POCKET_WASM_DIR, 'ZONOS_WEB_DIR': ZONOS_WEB_DIR, 'ZONOS_STUDIO_DIR': ZONOS_STUDIO_DIR,
@@ -748,19 +755,41 @@ class TokenVerifier:
 
 
 def identity_from_claims(claims, ip):
-    # The tier comes from app_metadata, which only the server side (service role, Paddle
+    # The tier comes from app_metadata, which only the server side (service role, Stripe/Paddle
     # webhook) can write. user_metadata is editable by the user, so it is never trusted.
     app = claims.get('app_metadata') if isinstance(claims.get('app_metadata'), dict) else {}
-    tier = 'paid' if app.get('tier') == 'paid' else 'free'
+    raw_tier = app.get('tier')
+    plan_tier = raw_tier if raw_tier in ('paid', 'studio', 'producer') else 'free'
+    tier = 'paid' if plan_tier in ('paid', 'studio', 'producer') else 'free'
     return Identity(ip, user=claims['sub'], tier=tier, email=claims.get('email'),
-                    customer=app.get('paddle_customer'), subscription=app.get('paddle_subscription'))
+                    customer=app.get('stripe_customer') or app.get('paddle_customer'),
+                    subscription=app.get('stripe_subscription') or app.get('paddle_subscription'),
+                    stripe_customer=app.get('stripe_customer'),
+                    plan_tier=plan_tier)
 
 
 _auth = None  # a TokenVerifier once sign-in is configured
 _agent_api = None  # agentapi.Api, started in main()
 _episodes = None  # episodes.Episodes: the shows under /shows, stored on the data volume, started in main()
 _analytics = None  # analytics.Analytics: Voxa's own cookie-free visitor counter, started in main()
+_credits = None  # credits_store.CreditLedger: SQLite credit wallet
+_music = None  # music.MusicQueue: ACE-Step 1.5 XL job queue
 MAX_AGENT_BODY = 2_000_000  # a whole book's text fits
+MAX_MUSIC_BODY = 16 * 1024 * 1024  # allows uploaded audio clips for cover/repaint/complete
+
+
+def get_credits():
+    global _credits
+    if _credits is None:
+        _credits = credits_store.CreditLedger(os.path.join(DATA_DIR, 'credits.db'))
+    return _credits
+
+
+def get_music():
+    global _music
+    if _music is None:
+        _music = music.MusicQueue(get_credits())
+    return _music
 
 
 class QuotaExceeded(Exception):
@@ -781,10 +810,12 @@ class Identity:
     cookie id, or by IP when there is no cookie (scripts)."""
 
     def __init__(self, ip, visitor=None, user=None, tier='guest', email=None, customer=None,
-                 subscription=None):
+                 subscription=None, stripe_customer=None, plan_tier=None):
         self.ip, self.visitor, self.user, self.tier, self.email = ip, visitor, user, tier, email
-        # Paddle ids, once the account has subscribed: for "Manage plan".
+        # Stripe / Paddle ids, once the account has subscribed: for "Manage plan".
         self.customer, self.subscription = customer, subscription
+        self.stripe_customer = stripe_customer
+        self.plan_tier = plan_tier or tier
 
 
 class Quota:
@@ -1473,17 +1504,69 @@ class Handler(BaseHTTPRequestHandler):
                               extra={'Cache-Control': 'no-store'})
         if p == '/api/config':
             auth = {'url': SUPABASE_URL, 'anon_key': SUPABASE_ANON_KEY} if _auth else None
-            paying = ({'price_label': billing.PRICE_LABEL, 'paddle': {
-                'token': billing.PADDLE_CLIENT_TOKEN, 'environment': 'sandbox' if billing.sandbox() else 'production'}}
-                if _auth and billing.enabled(SUPABASE_URL) else None)
+            prov = billing.provider(SUPABASE_URL) if _auth else None
+            if prov == 'stripe':
+                paying = {'provider': 'stripe', 'price_label': billing.PRICE_LABEL,
+                          'plans': [k for k, v in billing.stripe_price_map().items() if v],
+                          'sandbox': billing.sandbox()}
+            elif prov == 'paddle':
+                paying = {'price_label': billing.PRICE_LABEL, 'paddle': {
+                    'token': billing.PADDLE_CLIENT_TOKEN, 'environment': 'sandbox' if billing.sandbox() else 'production'}}
+            else:
+                paying = None
             pods = {'daily': podcast_limits(), 'minutes': sorted(podcast.LENGTHS),
                     'max_minutes': {**PODCAST_MAX_MINUTES, 'guest': PODCAST_MAX_MINUTES['free']},
                     'tones': list(podcast.TONES), 'max_text': podcast.MAX_SOURCE} if podcast.enabled() else None
+            music_cfg = {'enabled': True, 'gpu_connected': bool(music.ACE_URL),
+                         'stems': list(music.ALL_STEMS), 'vocal_presets': music.VOCAL_PRESETS,
+                         'soundtrack_presets': music.SOUNDTRACK_PRESETS,
+                         'credit_costs': credits_store.TASK_CREDIT_COSTS}
             if ON_DEVICE_ONLY:
                 return self._send(200, {'auth': None, 'limits': {}, 'tiers': TIERS, 'billing': None,
-                                        'podcast': None, 'on_device_only': True})
+                                        'podcast': None, 'music': music_cfg, 'on_device_only': True})
             return self._send(200, {'auth': auth, 'limits': tier_limits(), 'tiers': TIERS,
-                                    'billing': paying, 'podcast': pods, 'on_device_only': False})
+                                    'billing': paying, 'podcast': pods, 'music': music_cfg, 'on_device_only': False})
+        if p == '/api/music/config':
+            return self._send(200, {
+                'enabled': True,
+                'gpu_connected': bool(music.ACE_URL),
+                'stems': list(music.ALL_STEMS),
+                'vocal_presets': music.VOCAL_PRESETS,
+                'soundtrack_presets': music.SOUNDTRACK_PRESETS,
+                'credit_costs': credits_store.TASK_CREDIT_COSTS,
+                'welcome_credits': credits_store.WELCOME_CREDITS,
+            }, extra={'Cache-Control': 'no-store'})
+        if p == '/api/music/credits':
+            who = self._identity()
+            uid = who.user or (f'guest:{who.visitor or who.ip}')
+            ledger = get_credits()
+            if who.user:
+                ledger.ensure_welcome(who.user)
+            elif not _auth:
+                ledger.ensure_welcome(uid)
+            bal = ledger.balance(uid, include_history=True)
+            return self._send(200, {
+                'credits': bal,
+                'tier': who.plan_tier,
+                'signed_in': bool(who.user),
+                'auth_enabled': bool(_auth),
+            }, extra={'Cache-Control': 'no-store'})
+        if p.startswith('/api/music/job/'):
+            jid = p.rsplit('/', 1)[-1]
+            job = get_music().public_job(jid)
+            if job is None:
+                return self._send(404, {'error': 'music job not found'})
+            return self._send(200, job, extra={'Cache-Control': 'no-store'})
+        if p.startswith('/api/music/audio/'):
+            key = p[len('/api/music/audio/'):]
+            data, ctype = get_music().get_audio(key)
+            if data is None:
+                return self._send(404, {'error': 'music audio not found or expired'})
+            ext = 'zip' if ctype == 'application/zip' else 'wav'
+            return self._send(200, data, ctype, {
+                'Content-Disposition': f'inline; filename="voxa-music-{key[:12]}.{ext}"',
+                'Cache-Control': 'private, max-age=3600',
+            })
         if p.startswith('/api/podcast/script/'):
             if not podcast.enabled():
                 return self._send(404, {'error': 'podcasts are not set up'})
@@ -1606,7 +1689,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _billing(self, p):
-        """Upgrade, manage the plan, and Paddle's webhook."""
+        """Upgrade, buy credit packs, manage plan, and Stripe/Paddle webhooks."""
         if not (_auth and billing.enabled(SUPABASE_URL)):
             return self._send(404, {'error': 'payments are not set up'})
         if p == '/api/billing/webhook':
@@ -1615,6 +1698,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True
                 return self._send(413, {'error': 'too large'})
             payload = self.rfile.read(n)
+            stripe_sig = self.headers.get('Stripe-Signature')
+            if stripe_sig is not None or billing.provider(SUPABASE_URL) == 'stripe':
+                try:
+                    event = billing.verify_stripe(payload, stripe_sig)
+                except (billing.BadSignature, ValueError) as e:
+                    log.warning('rejected Stripe webhook: %s', e)
+                    return self._send(400, {'error': 'bad signature'})
+                try:
+                    result = billing.handle_stripe_event(event, SUPABASE_URL, credit_ledger=get_credits())
+                except Exception:
+                    log.exception('Stripe event %s failed', event.get('id'))
+                    return self._send(500, {'error': 'could not apply the event'})
+                log.info('Stripe %s %s: %s', event.get('type'), event.get('id'), result)
+                return self._send(200, {'received': True, 'result': result})
             try:
                 event = billing.verify(payload, self.headers.get('Paddle-Signature'))
             except (billing.BadSignature, ValueError) as e:
@@ -1634,15 +1731,73 @@ class Handler(BaseHTTPRequestHandler):
         origin = PUBLIC_URL or f"{self.headers.get('X-Forwarded-Proto', 'http')}://{self.headers.get('Host', 'localhost')}"
         try:
             if p == '/api/billing/checkout':
-                if who.tier == 'paid':
-                    return self._send(409, {'error': 'This account already has the paid plan.'})
-                return self._send(200, {'checkout': billing.checkout(who, origin + '/')})
+                body = self._small_json()
+                plan_key = str(body.get('plan') or 'studio_monthly')
+                if plan_key != 'pack_micro' and who.tier == 'paid' and (
+                    plan_key != 'producer_monthly' or who.plan_tier == 'producer'
+                ):
+                    return self._send(409, {'error': 'This account already has this paid plan.'})
+                ret = origin + ('/music' if billing.provider(SUPABASE_URL) == 'stripe' else '/')
+                return self._send(200, {'checkout': billing.checkout(who, ret, plan_key=plan_key)})
             if p == '/api/billing/portal':
-                if not who.customer:
+                if not (who.stripe_customer or who.customer):
                     return self._send(409, {'error': 'There is no subscription on this account yet.'})
-                return self._send(200, {'url': billing.portal_url(who)})
+                return self._send(200, {'url': billing.portal_url(who, origin + '/pricing')})
         except billing.BillingError as e:
             return self._send(502, {'error': str(e)})
+        return self._send(404, {'error': 'not found'})
+
+    def _music_post(self, p):
+        """Handle /api/music/* POST endpoints (compile, draft, analyze, submit)."""
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            return self._send(400, {'error': 'bad Content-Length'})
+        if n > MAX_MUSIC_BODY:
+            self.close_connection = True
+            return self._send(413, {'error': 'audio upload too large (max 16 MB)'})
+        try:
+            body = json.loads(self.rfile.read(n) or b'{}')
+        except (ValueError, UnicodeDecodeError) as e:
+            return self._send(400, {'error': f'bad json: {e}'})
+
+        try:
+            if p == '/api/music/compile':
+                compiled = music.compile_song_request(body)
+                return self._send(200, compiled)
+            if p == '/api/music/draft':
+                bp = music.draft_song_blueprint(
+                    body.get('idea') or body.get('query'),
+                    instrumental=bool(body.get('instrumental', False)),
+                    vocal_language=body.get('vocal_language', 'en'),
+                    style_hint=body.get('style_hint', ''),
+                )
+                return self._send(200, bp)
+            if p == '/api/music/analyze':
+                info = music.analyze_audio_track(
+                    audio_b64=body.get('src_audio_b64'),
+                    filename=body.get('filename', ''),
+                )
+                return self._send(200, info)
+            if p == '/api/music/submit':
+                who = self._identity()
+                if _auth and not who.user:
+                    return self._send(401, {'error': 'Sign in to generate music (includes 4 free Welcome Credits).'})
+                uid = who.user or f'guest:{who.visitor or who.ip}'
+                ledger = get_credits()
+                ledger.ensure_welcome(uid)
+                compiled = music.compile_song_request(body)
+                job, bal = get_music().submit(uid, compiled, charge_credits=True)
+                return self._send(202, {'job': job, 'credits': bal, 'compiled': {
+                    'checkpoint': compiled['routing']['checkpoint'],
+                    'extracted': compiled['extracted'],
+                    'warnings': compiled['warnings'],
+                    'credit_cost': compiled['credit_cost'],
+                }})
+        except credits_store.InsufficientCredits as e:
+            return self._send(402, {'error': str(e), 'needed': e.needed, 'available': e.available})
+        except music.MusicError as e:
+            return self._send(e.status, {'error': e.message})
         return self._send(404, {'error': 'not found'})
 
     @staticmethod
@@ -1701,6 +1856,8 @@ class Handler(BaseHTTPRequestHandler):
             if _analytics is not None:
                 _analytics.event(str(body.get('e', ''))[:20], self._client_ip(), self.headers.get('User-Agent'))
             return self._send(204, b'')
+        if p.startswith('/api/music/'):
+            return self._music_post(p)
         if ON_DEVICE_ONLY and (p in ('/api/jobs', '/api/tts') or p.startswith('/api/podcast/')):
             return self._send(403, {'error': STUDIO_OFF})
         if p.startswith('/api/billing/'):

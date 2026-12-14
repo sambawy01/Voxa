@@ -47,7 +47,7 @@ jobs:
           done
           # /listen and /pricing redirect home while the site is on-device only (ON_DEVICE_ONLY=1),
           # so they must answer 200 or that redirect.
-          for p in / /podcast /book /integrations /storage /voxa.css /listen /pricing; do
+          for p in / /music /podcast /book /integrations /storage /voxa.css /listen /pricing; do
             code=$(curl -s -o /dev/null -w '%{http_code}' https://voxa-zpukmw.fly.dev$p)
             echo "$code $p" | tee -a "$GITHUB_STEP_SUMMARY"
             case "$p:$code" in

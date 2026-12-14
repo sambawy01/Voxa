@@ -198,11 +198,13 @@ def web_values():
         with open(os.path.join(WEB_DIR, 'partials', name), encoding='utf-8') as f:
             return f.read()
     nav = partial('nav.html')
-    if ON_DEVICE_ONLY:
+    if ON_DEVICE_ONLY and not billing.stripe_enabled():
         nav = '\n'.join(line for line in nav.split('\n') if 'data-tab="pricing"' not in line)
     footer = partial('footer.html')
-    if ON_DEVICE_ONLY:  # the Reader and Pricing pages redirect home
-        footer = footer.replace('<a href="/listen">Reader</a>', '').replace('<a href="/pricing">Pricing</a>', '')
+    if ON_DEVICE_ONLY:  # the Reader page redirects home; Pricing stays open if Stripe is enabled
+        footer = footer.replace('<a href="/listen">Reader</a>', '')
+        if not billing.stripe_enabled():
+            footer = footer.replace('<a href="/pricing">Pricing</a>', '')
     return {'HEAD': partial('head.html'), 'NAV': nav, 'FOOTER': footer,
             'MODE': 'on-device' if ON_DEVICE_ONLY else 'full',
             'CSS_VERSION': version('voxa.css'), 'PHONON_VERSION': PHONON_VERSION, 'PDFJS_VERSION': PDFJS_VERSION,
@@ -1398,10 +1400,61 @@ class Handler(BaseHTTPRequestHandler):
         return (f'{COOKIE}={uuid.uuid4().hex}; Max-Age=31536000; Path=/; '
                 f'HttpOnly; SameSite=Lax{secure}')
 
+    def _session_cookie_header(self, token=None):
+        secure = '; Secure' if self.headers.get('X-Forwarded-Proto') == 'https' else ''
+        if not token:
+            return f'voxa_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax{secure}'
+        return f'voxa_session={token}; Max-Age={credits_store.SESSION_TTL}; Path=/; HttpOnly; SameSite=Lax{secure}'
+
+    def _local_session_token(self):
+        header = self.headers.get('Authorization') or ''
+        if header.startswith('Bearer ') and header[7:].strip().startswith('usr_'):
+            return header[7:].strip()
+        try:
+            jar = http.cookies.SimpleCookie(self.headers.get('Cookie') or '')
+        except http.cookies.CookieError:
+            return None
+        morsel = jar.get('voxa_session')
+        return morsel.value if morsel else None
+
+    @staticmethod
+    def _session_secret():
+        sec = os.environ.get('VOXA_SESSION_SECRET') or billing.STRIPE_WEBHOOK_SECRET
+        if sec:
+            return sec
+        path = os.path.join(DATA_DIR, 'session.key')
+        try:
+            if os.path.exists(path):
+                with open(path, 'r', encoding='utf-8') as f:
+                    val = f.read().strip()
+                    if val:
+                        return val
+            val = uuid.uuid4().hex + uuid.uuid4().hex
+            os.makedirs(DATA_DIR, exist_ok=True)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(val)
+            return val
+        except OSError:
+            return 'voxa-local-dev-session-secret'
+
     def _identity(self):
-        """The signed-in user from the Authorization header, else a guest. A token that is
-        present but invalid or expired is an AuthError, not a silent fall back to guest."""
+        """The signed-in user from local SQLite session or Supabase JWT, else a guest."""
         ip = self._client_ip()
+        # 1. Local SQLite account session (for paid Music Studio & Stripe; no Supabase needed)
+        local_tok = self._local_session_token()
+        if local_tok:
+            uid = credits_store.verify_session(local_tok, self._session_secret())
+            if uid:
+                u = get_credits().get_user(uid)
+                if u:
+                    plan_tier = u['tier'] if u['tier'] in ('paid', 'studio', 'producer') else 'free'
+                    tier = 'paid' if plan_tier in ('paid', 'studio', 'producer') else 'free'
+                    return Identity(ip, user=u['id'], tier=tier, email=u['email'],
+                                    customer=u.get('stripe_customer'),
+                                    subscription=u.get('stripe_subscription'),
+                                    stripe_customer=u.get('stripe_customer'),
+                                    plan_tier=plan_tier)
+        # 2. Supabase JWT (if configured)
         header = self.headers.get('Authorization') or ''
         if _auth and header.startswith('Bearer '):
             return identity_from_claims(_auth.verify(header[7:].strip()), ip)
@@ -1482,7 +1535,7 @@ class Handler(BaseHTTPRequestHandler):
         if p in WEB_FILES:
             with open(os.path.join(WEB_DIR, WEB_FILES[p]), 'rb') as f:
                 return self._send(200, f.read(), 'image/png', {'Cache-Control': 'public, max-age=86400'})
-        if ON_DEVICE_ONLY and p in SERVER_VOICE_PAGES:
+        if ON_DEVICE_ONLY and p in SERVER_VOICE_PAGES and not (billing.stripe_enabled() and p in ('/pricing', '/checkout')):
             return self._send(302, {'redirect': '/'}, extra={'Location': '/', 'Cache-Control': 'no-cache'})
         if p == '/api/episodes':
             return self._send(200, {'episodes': _episodes.list() if _episodes else []}, extra={'Cache-Control': 'no-cache'})
@@ -1516,6 +1569,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, page, ctype, extra)
         if p == '/api/stats':
             return self._stats()
+        if p == '/api/auth/me':
+            who = self._identity()
+            bal = get_credits().balance(who.user) if who.user else {'total': 0, 'monthly': 0, 'pack': 0}
+            return self._send(200, {
+                'signed_in': bool(who.user),
+                'user': who.user,
+                'email': who.email,
+                'tier': who.plan_tier,
+                'has_portal': bool(who.stripe_customer or who.customer),
+                'credits': bal,
+            }, extra={'Cache-Control': 'no-store'})
         if p == '/api/quota':
             who = self._identity()
             status = _quota.status(who) if _quota else None
@@ -1524,7 +1588,7 @@ class Handler(BaseHTTPRequestHandler):
                               extra={'Cache-Control': 'no-store'})
         if p == '/api/config':
             auth = {'url': SUPABASE_URL, 'anon_key': SUPABASE_ANON_KEY} if _auth else None
-            prov = billing.provider(SUPABASE_URL) if _auth else None
+            prov = 'stripe' if billing.stripe_enabled() else (billing.provider(SUPABASE_URL) if _auth else None)
             if prov == 'stripe':
                 paying = {'provider': 'stripe', 'price_label': billing.PRICE_LABEL,
                           'plans': [k for k, v in billing.stripe_price_map().items() if v],
@@ -1538,11 +1602,12 @@ class Handler(BaseHTTPRequestHandler):
                     'max_minutes': {**PODCAST_MAX_MINUTES, 'guest': PODCAST_MAX_MINUTES['free']},
                     'tones': list(podcast.TONES), 'max_text': podcast.MAX_SOURCE} if podcast.enabled() else None
             music_cfg = {'enabled': True, 'gpu_connected': bool(music.ACE_URL),
+                         'auth_required': bool(billing.stripe_enabled() or _auth),
                          'stems': list(music.ALL_STEMS), 'vocal_presets': music.VOCAL_PRESETS,
                          'soundtrack_presets': music.SOUNDTRACK_PRESETS,
                          'credit_costs': credits_store.TASK_CREDIT_COSTS}
             if ON_DEVICE_ONLY:
-                return self._send(200, {'auth': None, 'limits': {}, 'tiers': TIERS, 'billing': None,
+                return self._send(200, {'auth': None, 'limits': {}, 'tiers': TIERS, 'billing': paying,
                                         'podcast': None, 'music': music_cfg, 'on_device_only': True})
             return self._send(200, {'auth': auth, 'limits': tier_limits(), 'tiers': TIERS,
                                     'billing': paying, 'podcast': pods, 'music': music_cfg, 'on_device_only': False})
@@ -1550,6 +1615,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {
                 'enabled': True,
                 'gpu_connected': bool(music.ACE_URL),
+                'auth_required': bool(billing.stripe_enabled() or _auth),
                 'stems': list(music.ALL_STEMS),
                 'vocal_presets': music.VOCAL_PRESETS,
                 'soundtrack_presets': music.SOUNDTRACK_PRESETS,
@@ -1558,18 +1624,19 @@ class Handler(BaseHTTPRequestHandler):
             }, extra={'Cache-Control': 'no-store'})
         if p == '/api/music/credits':
             who = self._identity()
-            uid = who.user or (f'guest:{who.visitor or who.ip}')
+            require_auth = bool(billing.stripe_enabled() or _auth)
+            uid = who.user or (None if require_auth else f'guest:{who.visitor or who.ip}')
             ledger = get_credits()
-            if who.user:
-                ledger.ensure_welcome(who.user)
-            elif not _auth:
+            if uid:
                 ledger.ensure_welcome(uid)
-            bal = ledger.balance(uid, include_history=True)
+            bal = ledger.balance(uid, include_history=True) if uid else {'total': 0, 'monthly': 0, 'pack': 0, 'welcome_claimed': False}
             return self._send(200, {
                 'credits': bal,
                 'tier': who.plan_tier,
+                'email': who.email,
+                'has_portal': bool(who.stripe_customer or who.customer),
                 'signed_in': bool(who.user),
-                'auth_enabled': bool(_auth),
+                'auth_enabled': require_auth,
             }, extra={'Cache-Control': 'no-store'})
         if p.startswith('/api/music/job/'):
             jid = p.rsplit('/', 1)[-1]
@@ -1710,7 +1777,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _billing(self, p):
         """Upgrade, buy credit packs, manage plan, and Stripe/Paddle webhooks."""
-        if not (_auth and billing.enabled(SUPABASE_URL)):
+        if not (billing.stripe_enabled() or (_auth and billing.enabled(SUPABASE_URL))):
             return self._send(404, {'error': 'payments are not set up'})
         if p == '/api/billing/webhook':
             n = int(self.headers.get('Content-Length') or 0)
@@ -1719,7 +1786,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(413, {'error': 'too large'})
             payload = self.rfile.read(n)
             stripe_sig = self.headers.get('Stripe-Signature')
-            if stripe_sig is not None or billing.provider(SUPABASE_URL) == 'stripe':
+            if stripe_sig is not None or billing.stripe_enabled():
                 try:
                     event = billing.verify_stripe(payload, stripe_sig)
                 except (billing.BadSignature, ValueError) as e:
@@ -1757,7 +1824,7 @@ class Handler(BaseHTTPRequestHandler):
                     plan_key != 'producer_monthly' or who.plan_tier == 'producer'
                 ):
                     return self._send(409, {'error': 'This account already has this paid plan.'})
-                ret = origin + ('/music' if billing.provider(SUPABASE_URL) == 'stripe' else '/')
+                ret = origin + ('/music' if billing.stripe_enabled() else '/')
                 return self._send(200, {'checkout': billing.checkout(who, ret, plan_key=plan_key)})
             if p == '/api/billing/portal':
                 if not (who.stripe_customer or who.customer):
@@ -1766,6 +1833,32 @@ class Handler(BaseHTTPRequestHandler):
         except billing.BillingError as e:
             return self._send(502, {'error': str(e)})
         return self._send(404, {'error': 'not found'})
+
+    def _local_auth(self, p):
+        """Built-in SQLite email+password sign-in (used only for paid Music Studio & Stripe)."""
+        if p == '/api/auth/logout':
+            return self._send(200, {'ok': True}, extra={'Set-Cookie': self._session_cookie_header(None)})
+        body = self._small_json()
+        email, password = body.get('email'), body.get('password')
+        ledger = get_credits()
+        try:
+            if p == '/api/auth/register':
+                user = ledger.register_user(email, password)
+            elif p == '/api/auth/login':
+                user = ledger.authenticate_user(email, password)
+            else:
+                return self._send(404, {'error': 'not found'})
+        except ValueError as e:
+            return self._send(400 if p == '/api/auth/register' else 401, {'error': str(e)})
+        tok = credits_store.sign_session(user['id'], self._session_secret())
+        bal = ledger.balance(user['id'])
+        return self._send(200, {
+            'signed_in': True,
+            'user': user['id'],
+            'email': user['email'],
+            'tier': user['tier'],
+            'credits': bal,
+        }, extra={'Set-Cookie': self._session_cookie_header(tok), 'Cache-Control': 'no-store'})
 
     def _music_post(self, p):
         """Handle /api/music/* POST endpoints (compile, draft, analyze, submit)."""
@@ -1801,7 +1894,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, info)
             if p == '/api/music/submit':
                 who = self._identity()
-                if _auth and not who.user:
+                if (billing.stripe_enabled() or _auth) and not who.user:
                     return self._send(401, {'error': 'Sign in to generate music (includes 4 free Welcome Credits).'})
                 uid = who.user or f'guest:{who.visitor or who.ip}'
                 ledger = get_credits()
@@ -1876,6 +1969,8 @@ class Handler(BaseHTTPRequestHandler):
             if _analytics is not None:
                 _analytics.event(str(body.get('e', ''))[:20], self._client_ip(), self.headers.get('User-Agent'))
             return self._send(204, b'')
+        if p.startswith('/api/auth/'):
+            return self._local_auth(p)
         if p.startswith('/api/music/'):
             return self._music_post(p)
         if ON_DEVICE_ONLY and (p in ('/api/jobs', '/api/tts') or p.startswith('/api/podcast/')):

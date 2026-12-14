@@ -56,10 +56,30 @@
       <span class="dim" id="engine-badge" style="font-size:13px">Checking ACE-Step 1.5 XL…</span>
     </div>
     <div class="row">
+      <button class="small" type="button" id="auth-open-btn" hidden>Sign in / 4 Free Credits</button>
+      <button class="small" type="button" id="portal-btn" hidden>Manage plan</button>
+      <button class="small" type="button" id="logout-btn" hidden>Sign out</button>
       <button class="small" type="button" id="topup-btn">+ 120 Credits ($3)</button>
       <a class="small" href="/pricing" style="text-decoration:none">Plans &amp; Pricing</a>
     </div>
   </div>
+  <dialog id="auth-modal" style="border:1px solid var(--line);border-radius:18px;background:#0d0a1c;color:var(--ink);padding:20px;max-width:400px;width:92vw;box-shadow:0 24px 80px rgba(0,0,0,.75)">
+    <form id="auth-form" class="stack" method="dialog">
+      <div class="row" style="justify-content:space-between">
+        <h3 id="auth-title" style="margin:0">Sign in to Music Studio</h3>
+        <button class="small" type="button" id="auth-close-btn">✕</button>
+      </div>
+      <p class="dim" style="margin:0;font-size:13px">Only needed for cloud GPU music generation &amp; credits. On-device voices stay 100% free with no account.</p>
+      <div class="row">
+        <button class="chip active" type="button" id="tab-register">Create Free Account (4 cr)</button>
+        <button class="chip" type="button" id="tab-login">Sign In</button>
+      </div>
+      <label>Email<input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="auth-pass" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <p class="dim" id="auth-err" style="color:#f87171;margin:0;font-size:12.5px"></p>
+      <button class="primary" type="submit" id="auth-submit-btn">Create Account &amp; Claim 4 Credits</button>
+    </form>
+  </dialog>
 </section>
 
 <section class="music-grid">

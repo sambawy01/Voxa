@@ -91,7 +91,7 @@ def is_paid_tier(tier):
 
 
 def sandbox():
-    if STRIPE_SECRET_KEY:
+    if stripe_enabled():
         return STRIPE_SECRET_KEY.startswith('sk_test_')
     return '_sdbx_' in PADDLE_API_KEY
 
@@ -113,10 +113,9 @@ class BadSignature(Exception):
     pass
 
 
-def stripe_enabled(supabase_url):
+def stripe_enabled(supabase_url=None):
     has_price = any(stripe_price_map().values())
-    return bool(STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET and has_price
-                and SUPABASE_SERVICE_ROLE_KEY and supabase_url)
+    return bool(STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET and has_price)
 
 
 def paddle_enabled(supabase_url):
@@ -251,26 +250,30 @@ def verify_stripe(payload, header, secret=None, now=None):
     return json.loads(payload)
 
 
-def _apply_stripe_tier(supabase_url, user_id, tier, customer_id, sub_id, event_ts):
-    """Update Supabase app_metadata with Stripe subscription tier & ids."""
-    user = _supabase(supabase_url, 'GET', f'/admin/users/{urllib.parse.quote(user_id)}')
-    meta = dict(user.get('app_metadata') or {})
-    last_ts = float(meta.get('stripe_event_ts') or 0)
-    if event_ts and last_ts and event_ts < last_ts:
-        return 'ignored: older than the last change'
-    if tier == 'free' and meta.get('stripe_subscription') not in (None, sub_id):
-        return 'ignored: not the current subscription'
-    meta['tier'] = tier
-    if customer_id:
-        meta['stripe_customer'] = customer_id
-        meta['paddle_customer'] = meta.get('paddle_customer') or customer_id
-    if sub_id:
-        meta['stripe_subscription'] = sub_id
-    if event_ts:
-        meta['stripe_event_ts'] = event_ts
-    _supabase(supabase_url, 'PUT', f'/admin/users/{urllib.parse.quote(user_id)}', {'app_metadata': meta})
+def _apply_stripe_tier(supabase_url, user_id, tier, customer_id, sub_id, event_ts, credit_ledger=None):
+    """Update local SQLite account (and Supabase app_metadata if configured) with Stripe tier & ids."""
+    local_res = None
+    if credit_ledger is not None:
+        local_res = credit_ledger.set_user_subscription(user_id, tier, customer_id, sub_id, event_ts)
+    if supabase_url and SUPABASE_SERVICE_ROLE_KEY:
+        user = _supabase(supabase_url, 'GET', f'/admin/users/{urllib.parse.quote(user_id)}')
+        meta = dict(user.get('app_metadata') or {})
+        last_ts = float(meta.get('stripe_event_ts') or 0)
+        if event_ts and last_ts and event_ts < last_ts:
+            return 'ignored: older than the last change'
+        if tier == 'free' and meta.get('stripe_subscription') not in (None, sub_id):
+            return 'ignored: not the current subscription'
+        meta['tier'] = tier
+        if customer_id:
+            meta['stripe_customer'] = customer_id
+            meta['paddle_customer'] = meta.get('paddle_customer') or customer_id
+        if sub_id:
+            meta['stripe_subscription'] = sub_id
+        if event_ts:
+            meta['stripe_event_ts'] = event_ts
+        _supabase(supabase_url, 'PUT', f'/admin/users/{urllib.parse.quote(user_id)}', {'app_metadata': meta})
     log.info('Stripe account %s is now %s', user_id, tier)
-    return tier
+    return local_res if local_res is not None else tier
 
 
 def handle_stripe_event(event, supabase_url, credit_ledger=None):
@@ -311,7 +314,8 @@ def handle_stripe_event(event, supabase_url, credit_ledger=None):
             price_id = ((lines[0].get('price') or {}).get('id')) if lines else None
             plan_key = plan_for_stripe_price(price_id) or 'studio_monthly'
         tier = tier_for_plan(plan_key)
-        _apply_stripe_tier(supabase_url, user, tier, obj.get('customer'), obj.get('subscription'), event_ts)
+        _apply_stripe_tier(supabase_url, user, tier, obj.get('customer'), obj.get('subscription'),
+                           event_ts, credit_ledger=credit_ledger)
         if credit_ledger is not None:
             amount = PLAN_CREDITS.get(plan_key, 200)
             credit_ledger.reset_monthly(
@@ -333,7 +337,8 @@ def handle_stripe_event(event, supabase_url, credit_ledger=None):
             plan_key = plan_for_stripe_price(price_id) or 'studio_monthly'
         active = (etype != 'customer.subscription.deleted') and (obj.get('status') in PAID_STATUSES)
         tier = tier_for_plan(plan_key) if active else 'free'
-        return _apply_stripe_tier(supabase_url, user, tier, obj.get('customer'), obj.get('id'), event_ts)
+        return _apply_stripe_tier(supabase_url, user, tier, obj.get('customer'), obj.get('id'),
+                                  event_ts, credit_ledger=credit_ledger)
 
     return 'ignored'
 

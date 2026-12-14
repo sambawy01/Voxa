@@ -216,6 +216,50 @@ class StripeBillingHTTPTest(ServerTestCase):
         code, _ = self._req('POST', '/api/billing/webhook', inv_evt, {'Stripe-Signature': 't=123,v1=deadbeef'})
         self.assertEqual(code, 400)
 
+    def test_local_sqlite_auth_and_stripe_without_supabase(self):
+        # Turn off Supabase completely — Stripe + local SQLite accounts must still work end-to-end
+        server.SUPABASE_URL = ''
+        server._auth = None
+        billing.SUPABASE_SERVICE_ROLE_KEY = ''
+
+        # Register local account (no Supabase!) -> grants 4 Welcome Credits + HttpOnly session cookie
+        req = urllib.request.Request(
+            f'{self.base}/api/auth/register',
+            data=json.dumps({'email': 'creator@example.com', 'password': 'secret123'}).encode(),
+            headers={'Content-Type': 'application/json'},
+            method='POST',
+        )
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(r.status, 200)
+            cookie = r.headers.get('Set-Cookie').split(';', 1)[0]
+            reg = json.load(r)
+        self.assertTrue(reg['signed_in'])
+        self.assertEqual(reg['credits']['total'], 4)
+        uid = reg['user']
+
+        # Checkout works with local session cookie
+        code, co = self._req('POST', '/api/billing/checkout', {'plan': 'studio_monthly'}, {'Cookie': cookie})
+        self.assertEqual(code, 200)
+        self.assertIn('checkout.stripe.com', co['checkout']['url'])
+
+        # Stripe invoice.paid webhook updates SQLite user tier + monthly credits directly
+        sig_tag = billing.sign_user(uid, STRIPE_SECRET)
+        evt = json.dumps({
+            'id': 'evt_local_1', 'type': 'invoice.paid', 'created': int(time.time()),
+            'data': {'object': {
+                'id': 'in_local_1', 'customer': 'cus_local', 'subscription': 'sub_local',
+                'subscription_details': {'metadata': {'user_id': uid, 'user_sig': sig_tag, 'plan_key': 'studio_monthly'}},
+            }},
+        }).encode()
+        code, res = self._req('POST', '/api/billing/webhook', evt, {'Stripe-Signature': sign_stripe(evt)})
+        self.assertEqual(code, 200)
+        self.assertEqual(res['result'], 'paid:paid')
+        code, me = self._req('GET', '/api/auth/me', headers={'Cookie': cookie})
+        self.assertEqual(code, 200)
+        self.assertEqual(me['tier'], 'paid')
+        self.assertTrue(me['has_portal'])
+        self.assertEqual(me['credits']['total'], 204)
+
 
 if __name__ == '__main__':
     unittest.main()

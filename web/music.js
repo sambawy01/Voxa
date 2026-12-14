@@ -269,12 +269,32 @@ function refreshPreflight() {
 }
 
 // --- API Calls & Polling --------------------------------------------------------------------
+let authMode = 'register';
+let authPendingAction = null;
+
+function openAuthModal(onSuccess = null) {
+  authPendingAction = onSuccess;
+  $('auth-err').textContent = '';
+  $('auth-modal').showModal();
+}
+
 async function refreshCredits() {
   try {
     const r = await fetch('/api/music/credits', { headers: authHeaders(), cache: 'no-store' });
     const d = await r.json();
     const c = d.credits || { total: 0, monthly: 0, pack: 0 };
-    $('credit-pill').textContent = `${c.total} credits (${c.monthly} plan · ${c.pack} pack)`;
+    if (d.auth_enabled && !d.signed_in) {
+      $('credit-pill').textContent = 'Sign in for 4 Free Welcome Credits';
+      $('auth-open-btn').hidden = false;
+      $('logout-btn').hidden = true;
+      $('portal-btn').hidden = true;
+    } else {
+      const who = d.email ? `${d.email} · ` : '';
+      $('credit-pill').textContent = `${who}${c.total} credits (${c.monthly} plan · ${c.pack} pack)`;
+      $('auth-open-btn').hidden = true;
+      $('logout-btn').hidden = !d.signed_in;
+      $('portal-btn').hidden = !d.has_portal;
+    }
   } catch {
     $('credit-pill').textContent = 'Credits unavailable';
   }
@@ -298,6 +318,11 @@ async function submitMusicJob(payload, statusEl) {
     body: JSON.stringify(payload),
   });
   const data = await r.json().catch(() => ({}));
+  if (r.status === 401) {
+    statusEl.textContent = data.error || 'Sign in to generate music.';
+    openAuthModal(() => submitMusicJob(payload, statusEl));
+    return null;
+  }
   if (!r.ok) {
     statusEl.textContent = data.error || 'Generation failed.';
     return null;
@@ -701,17 +726,58 @@ async function init() {
     renderLibrary();
   });
 
+  // Auth modal & account controls (only for paid Music Studio & Stripe)
+  $('auth-open-btn').addEventListener('click', () => openAuthModal());
+  $('auth-close-btn').addEventListener('click', () => $('auth-modal').close());
+  $('tab-register').addEventListener('click', () => {
+    authMode = 'register';
+    $('tab-register').classList.add('active');
+    $('tab-login').classList.remove('active');
+    $('auth-submit-btn').textContent = 'Create Account & Claim 4 Credits';
+  });
+  $('tab-login').addEventListener('click', () => {
+    authMode = 'login';
+    $('tab-login').classList.add('active');
+    $('tab-register').classList.remove('active');
+    $('auth-submit-btn').textContent = 'Sign In';
+  });
+  $('auth-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('auth-err').textContent = '';
+    const r = await fetch(authMode === 'register' ? '/api/auth/register' : '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('auth-email').value, password: $('auth-pass').value }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { $('auth-err').textContent = d.error || 'Could not sign in.'; return; }
+    $('auth-modal').close();
+    await refreshCredits();
+    if (authPendingAction) { const fn = authPendingAction; authPendingAction = null; fn(); }
+  });
+  $('logout-btn').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    refreshCredits();
+  });
+  $('portal-btn').addEventListener('click', async () => {
+    const r = await fetch('/api/billing/portal', { method: 'POST', headers: authHeaders() });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.url) location.href = d.url;
+  });
+
   // Top-up quick Stripe checkout
-  $('topup-btn').addEventListener('click', async () => {
+  const startTopup = async () => {
     const r = await fetch('/api/billing/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ plan: 'pack_micro' }),
     });
+    if (r.status === 401) { openAuthModal(startTopup); return; }
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.checkout && d.checkout.url) location.href = d.checkout.url;
     else location.href = '/pricing';
-  });
+  };
+  $('topup-btn').addEventListener('click', startTopup);
 
   loadDemoTrack('lofi');
   refreshPreflight();

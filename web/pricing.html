@@ -103,12 +103,76 @@
   </table></div>
 </section>
 <p class="small-print" id="buy-status" style="text-align:center"></p>
+<dialog id="auth-modal" style="border:1px solid var(--line);border-radius:18px;background:#0d0a1c;color:var(--ink);padding:20px;max-width:400px;width:92vw;box-shadow:0 24px 80px rgba(0,0,0,.75)">
+  <form id="auth-form" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Sign in to continue</h3>
+      <button class="small" type="button" id="auth-close">✕</button>
+    </div>
+    <p class="dim" style="margin:0;font-size:13px">Accounts are only for Music Studio credits &amp; Stripe plans. On-device voices stay free with no account.</p>
+    <div style="display:flex;gap:8px">
+      <button class="small" type="button" id="t-reg" style="flex:1;background:var(--grad);color:#fff;border:0">Create Account</button>
+      <button class="small" type="button" id="t-log" style="flex:1">Sign In</button>
+    </div>
+    <label>Email<input id="a-email" type="email" required placeholder="you@example.com"></label>
+    <label>Password<input id="a-pass" type="password" required minlength="6" placeholder="At least 6 characters"></label>
+    <p id="a-err" style="color:#f87171;margin:0;font-size:12.5px"></p>
+    <button class="btn-primary" type="submit" id="a-go">Create Account &amp; Continue to Stripe</button>
+  </form>
+</dialog>
 <p class="small-print" style="text-align:center">Payments are processed securely by Stripe (Apple Pay, Google Pay &amp; cards). Cancel subscriptions any time via Manage plan. See <a href="/terms">terms</a> and <a href="/refunds">refund policy</a>.</p>
 <p class="small-print" style="text-align:center">Questions: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>. Voxa Audio Lab is run by {{OPERATOR}}.</p>
 </main>
 {{FOOTER}}
 <script>
-let annual = false;
+let annual = false, authMode = 'register', pendingPlan = null;
+const modal = document.getElementById('auth-modal');
+document.getElementById('auth-close').onclick = () => modal.close();
+document.getElementById('t-reg').onclick = () => { authMode = 'register'; document.getElementById('t-reg').style.background = 'var(--grad)'; document.getElementById('t-log').style.background = ''; document.getElementById('a-go').textContent = 'Create Account & Continue to Stripe'; };
+document.getElementById('t-log').onclick = () => { authMode = 'login'; document.getElementById('t-log').style.background = 'var(--grad)'; document.getElementById('t-reg').style.background = ''; document.getElementById('a-go').textContent = 'Sign In & Continue to Stripe'; };
+
+async function startCheckout(plan) {
+  const st = document.getElementById('buy-status');
+  st.textContent = 'Opening secure Stripe checkout…';
+  try {
+    const r = await fetch('/api/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      pendingPlan = plan;
+      st.textContent = '';
+      document.getElementById('a-err').textContent = '';
+      modal.showModal();
+      return;
+    }
+    if (!r.ok) {
+      st.textContent = data.error || 'Could not start checkout.';
+      return;
+    }
+    if (data.checkout && data.checkout.url) location.href = data.checkout.url;
+  } catch (e) {
+    st.textContent = 'Could not reach checkout right now. Please try again.';
+  }
+}
+
+document.getElementById('auth-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = document.getElementById('a-err');
+  err.textContent = '';
+  const r = await fetch(authMode === 'register' ? '/api/auth/register' : '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: document.getElementById('a-email').value, password: document.getElementById('a-pass').value }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { err.textContent = d.error || 'Sign-in failed.'; return; }
+  modal.close();
+  if (pendingPlan) { const p = pendingPlan; pendingPlan = null; startCheckout(p); }
+});
+
 document.querySelectorAll('.billing-toggle button').forEach(btn => {
   btn.addEventListener('click', () => {
     annual = btn.dataset.period === 'annual';
@@ -121,32 +185,7 @@ document.querySelectorAll('.billing-toggle button').forEach(btn => {
 });
 
 document.querySelectorAll('[data-buy]').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    const st = document.getElementById('buy-status');
-    const plan = btn.dataset.buy;
-    st.textContent = 'Opening secure Stripe checkout…';
-    try {
-      const token = localStorage.getItem('voxa-access-token') || '';
-      const r = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-        body: JSON.stringify({ plan }),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        st.textContent = data.error || 'Sign in on the Speak or Music page first, then choose a plan.';
-        return;
-      }
-      if (data.checkout && data.checkout.url) {
-        location.href = data.checkout.url;
-      } else if (data.checkout) {
-        sessionStorage.setItem('voxa-checkout', JSON.stringify(data.checkout));
-        location.href = '/checkout';
-      }
-    } catch (e) {
-      st.textContent = 'Could not reach checkout right now. Please try again.';
-    }
-  });
+  btn.addEventListener('click', () => startCheckout(btn.dataset.buy));
 });
 
 fetch('/api/config').then(r => r.json()).then(c => {

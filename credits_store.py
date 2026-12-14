@@ -8,10 +8,15 @@ Deductions consume monthly credits first, then pack credits. Every mutation is a
 inside a SQLite transaction, and every grant/refund is idempotent by unique key so
 Stripe webhook retries or duplicate refunds never double-credit an account.
 """
+import hashlib
+import hmac
 import os
+import re
+import secrets
 import sqlite3
 import threading
 import time
+import uuid
 
 WELCOME_CREDITS = int(os.environ.get('VOXA_WELCOME_CREDITS', '4'))
 
@@ -98,6 +103,17 @@ class CreditLedger:
                         kind TEXT NOT NULL,
                         idempotency_key TEXT UNIQUE,
                         note TEXT NOT NULL DEFAULT '',
+                        created_at REAL NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS users (
+                        id TEXT PRIMARY KEY,
+                        email TEXT UNIQUE NOT NULL,
+                        pw_salt TEXT NOT NULL,
+                        pw_hash TEXT NOT NULL,
+                        tier TEXT NOT NULL DEFAULT 'free',
+                        stripe_customer TEXT,
+                        stripe_subscription TEXT,
+                        stripe_event_ts REAL NOT NULL DEFAULT 0,
                         created_at REAL NOT NULL
                     );
                     CREATE INDEX IF NOT EXISTS idx_ledger_user ON ledger(user_id, created_at DESC);
@@ -316,3 +332,151 @@ class CreditLedger:
                 raise
             finally:
                 conn.close()
+
+    # --- Built-in SQLite Accounts (for paid Music Studio & Stripe; no Supabase required) ---
+
+    @staticmethod
+    def _hash_pw(password, salt_hex):
+        return hashlib.scrypt(
+            password.encode('utf-8'), salt=bytes.fromhex(salt_hex), n=16384, r=8, p=1, dklen=32
+        ).hex()
+
+    @staticmethod
+    def _clean_email(email):
+        e = str(email or '').strip().lower()
+        if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', e) or len(e) > 254:
+            raise ValueError('Please enter a valid email address.')
+        return e
+
+    def register_user(self, email, password):
+        """Create a new local account, grant Welcome Credits, and return public user dict."""
+        e = self._clean_email(email)
+        pw = str(password or '')
+        if len(pw) < 6:
+            raise ValueError('Password must be at least 6 characters.')
+        uid = f'usr_{uuid.uuid4().hex[:16]}'
+        salt = secrets.token_hex(16)
+        pwh = self._hash_pw(pw, salt)
+        now = time.time()
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute('BEGIN IMMEDIATE')
+                conn.execute(
+                    'INSERT INTO users (id, email, pw_salt, pw_hash, tier, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+                    (uid, e, salt, pwh, 'free', now),
+                )
+                conn.execute('COMMIT')
+            except sqlite3.IntegrityError:
+                conn.execute('ROLLBACK')
+                raise ValueError('An account with that email already exists. Try signing in instead.')
+            except Exception:
+                conn.execute('ROLLBACK')
+                raise
+            finally:
+                conn.close()
+        self.ensure_welcome(uid)
+        return self.get_user(uid)
+
+    def authenticate_user(self, email, password):
+        """Verify email + password and return public user dict, or raise ValueError."""
+        e = self._clean_email(email)
+        pw = str(password or '')
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute('SELECT * FROM users WHERE email = ?', (e,)).fetchone()
+            finally:
+                conn.close()
+        if not row or not hmac.compare_digest(self._hash_pw(pw, row['pw_salt']), row['pw_hash']):
+            raise ValueError('Incorrect email or password.')
+        return {
+            'id': row['id'],
+            'email': row['email'],
+            'tier': row['tier'],
+            'stripe_customer': row['stripe_customer'],
+            'stripe_subscription': row['stripe_subscription'],
+        }
+
+    def get_user(self, user_id):
+        if not user_id:
+            return None
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    'SELECT id, email, tier, stripe_customer, stripe_subscription FROM users WHERE id = ?',
+                    (user_id,),
+                ).fetchone()
+                return dict(row) if row else None
+            finally:
+                conn.close()
+
+    def set_user_subscription(self, user_id, tier, customer_id=None, sub_id=None, event_ts=0):
+        """Apply a Stripe subscription update locally in SQLite (monotonic by event_ts)."""
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute('BEGIN IMMEDIATE')
+                row = conn.execute(
+                    'SELECT tier, stripe_customer, stripe_subscription, stripe_event_ts FROM users WHERE id = ?',
+                    (user_id,),
+                ).fetchone()
+                if not row:
+                    conn.execute('COMMIT')
+                    return None
+                last_ts = float(row['stripe_event_ts'] or 0)
+                if event_ts and last_ts and float(event_ts) < last_ts:
+                    conn.execute('COMMIT')
+                    return 'ignored: older than the last change'
+                if tier == 'free' and row['stripe_subscription'] not in (None, sub_id):
+                    conn.execute('COMMIT')
+                    return 'ignored: not the current subscription'
+                conn.execute(
+                    'UPDATE users SET tier = ?, stripe_customer = ?, stripe_subscription = ?, stripe_event_ts = ? WHERE id = ?',
+                    (
+                        tier,
+                        customer_id or row['stripe_customer'],
+                        sub_id or row['stripe_subscription'],
+                        float(event_ts or last_ts),
+                        user_id,
+                    ),
+                )
+                conn.execute('COMMIT')
+                return tier
+            except Exception:
+                conn.execute('ROLLBACK')
+                raise
+            finally:
+                conn.close()
+
+
+SESSION_TTL = 30 * 24 * 3600  # 30 days
+
+
+def sign_session(user_id, secret, now=None):
+    """Create a compact HMAC-SHA256 signed session token: `<uid>.<exp>.<sig>`."""
+    exp = int((time.time() if now is None else now) + SESSION_TTL)
+    msg = f'{user_id}.{exp}'.encode('utf-8')
+    sig = hmac.new(secret.encode('utf-8'), b'voxa-sess:' + msg, hashlib.sha256).hexdigest()[:32]
+    return f'{user_id}.{exp}.{sig}'
+
+
+def verify_session(token, secret, now=None):
+    """Return user_id if token is valid and unexpired, else None."""
+    if not token or not secret:
+        return None
+    parts = str(token).split('.')
+    if len(parts) != 3:
+        return None
+    uid, exp_s, sig = parts
+    if not exp_s.isdigit():
+        return None
+    if (time.time() if now is None else now) > int(exp_s):
+        return None
+    msg = f'{uid}.{exp_s}'.encode('utf-8')
+    expected = hmac.new(secret.encode('utf-8'), b'voxa-sess:' + msg, hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(expected, sig):
+        return None
+    return uid
+

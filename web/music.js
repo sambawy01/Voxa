@@ -709,41 +709,83 @@ async function init() {
     refreshPreflight();
   });
 
-  // 0-credit Draft Lyrics (reads directly from the main prompt box)
+  // 0-credit Draft Lyrics (reads directly from the main prompt box, preserves user's prompt)
   $('draft-btn').addEventListener('click', async () => {
     const idea = $('caption').value.trim();
-    if (!idea) { $('gen-status').textContent = 'Describe your song vibe in box 1 first (or tap a starter chip above).'; $('caption').focus(); return; }
-    $('gen-status').textContent = 'Writing lyrics from your prompt (0 credits)…';
-    const r = await fetch('/api/music/draft', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idea, instrumental: $('instrumental').checked, vocal_language: $('vocal-lang').value }),
-    });
-    const bp = await r.json();
-    if (r.ok) {
-      $('caption').value = bp.caption || '';
-      $('lyrics').value = bp.lyrics || '';
-      if (bp.bpm) $('bpm').value = bp.bpm;
-      if (bp.keyscale) $('keyscale').value = bp.keyscale;
-      if (bp.duration) $('duration').value = bp.duration;
-      $('gen-status').textContent = 'Blueprint drafted! Edit anything, then click Generate.';
+    if (!idea) {
+      $('gen-status').textContent = 'Describe your song vibe in box 1 first (or tap a starter chip above).';
+      $('caption').focus();
+      return;
+    }
+    const btn = $('draft-btn');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '✨ Writing lyrics…';
+    $('gen-status').textContent = 'AI Songwriter is drafting lyrics from your prompt (0 credits)…';
+    try {
+      const r = await fetch('/api/music/draft', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idea, instrumental: false, vocal_language: $('vocal-lang').value }),
+      });
+      const bp = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        $('gen-status').textContent = bp.error || 'Could not draft lyrics right now. Please try again.';
+        return;
+      }
+      if (bp.lyrics) {
+        $('instrumental').checked = false;
+        $('lyrics-wrap').hidden = false;
+        $('lyrics').value = bp.lyrics;
+        $('lyrics').focus();
+      }
+      if (bp.bpm && !$('bpm').value) $('bpm').value = bp.bpm;
+      if (bp.keyscale && !$('keyscale').value) $('keyscale').value = bp.keyscale;
+      if (bp.duration && !$('duration').value) $('duration').value = bp.duration;
+      $('gen-status').textContent = bp.lyrics
+        ? `✓ Lyrics drafted${bp.title ? ' — "' + bp.title + '"' : ''}! Edit anything, then click Generate.`
+        : 'Could not generate lyrics — try adding a bit more detail to your prompt.';
       refreshPreflight();
+    } catch (e) {
+      $('gen-status').textContent = `Lyrics draft error: ${e.message || e}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
     }
   });
 
-  // 0-credit Analyze Track
+  // 0-credit Analyze Track (works with uploaded file OR currently opened library track)
   $('analyze-btn').addEventListener('click', async () => {
     const file = $('cover-file').files[0];
-    $('analyze-status').textContent = 'Analyzing track…';
-    const b64 = file ? await fileToBase64(file) : null;
-    const r = await fetch('/api/music/analyze', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ src_audio_b64: b64, filename: file ? file.name : '' }),
-    });
-    const info = await r.json();
-    if (r.ok) {
-      $('cover-caption').value = info.caption || '';
-      $('cover-lyrics').value = info.lyrics || '';
-      $('analyze-status').textContent = `Detected ${info.bpm} BPM · ${info.keyscale} · ${info.duration}s`;
+    const fallbackBlob = !file && state.currentTrack?.blob ? state.currentTrack.blob : null;
+    if (!file && !fallbackBlob) {
+      $('analyze-status').textContent = 'Upload an audio file above (or open a song from your library) first.';
+      return;
+    }
+    const btn = $('analyze-btn');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '🔍 Analyzing…';
+    $('analyze-status').textContent = 'Analyzing BPM, key, style & lyrics…';
+    try {
+      const b64 = await fileToBase64(file || fallbackBlob);
+      const r = await fetch('/api/music/analyze', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ src_audio_b64: b64, filename: file ? file.name : (state.currentTrack?.title || 'track.wav') }),
+      });
+      const info = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        $('analyze-status').textContent = info.error || 'Analysis failed. Please try again.';
+        return;
+      }
+      if (info.caption) $('cover-caption').value = info.caption;
+      if (info.lyrics) $('cover-lyrics').value = info.lyrics;
+      $('analyze-status').textContent = `✓ Detected ${info.bpm || '—'} BPM · ${info.keyscale || 'Auto'} · ${info.duration || '—'}s`;
+      refreshPreflight();
+    } catch (e) {
+      $('analyze-status').textContent = `Analyze error: ${e.message || e}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
     }
   });
 

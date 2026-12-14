@@ -350,20 +350,122 @@ def _auto_title(caption, task, preset):
 
 # --- Zero-Credit AI Blueprint Draft & Track Analyzer ----------------------------------------
 
-def draft_song_blueprint(idea, instrumental=False, vocal_language='en', style_hint=''):
-    """Turn a 1-line idea into a structured ACE-Step blueprint (0 credits).
+def _extract_meta(text):
+    """Extract BPM, key/scale, and time signature from a free-text style prompt."""
+    out = {}
+    s = str(text or '').translate(_ARABIC_DIGITS)
+    m = _BPM_RE.search(s)
+    if m:
+        val = int(next(g for g in m.groups() if g))
+        if 30 <= val <= 300:
+            out['bpm'] = val
+    m = _KEY_RE.search(s)
+    if m:
+        root, qual = m.group(1), m.group(2).lower()
+        out['keyscale'] = f'{root[0].upper()}{root[1:]} {"minor" if qual.startswith("m") and qual != "maj" and qual != "major" else "major"}'
+    m = _TS_RE.search(s)
+    if m:
+        out['timesignature'] = m.group(1)
+    return out
 
-    Uses Modal's 5Hz LM `/draft` endpoint when `VOXA_ACE_URL` is configured,
-    with an instant deterministic structured songwriter fallback locally.
+
+def _draft_via_deepseek(idea, instrumental=False, vocal_language='en', style_hint=''):
+    """Use DeepSeek chat completions (when DEEPSEEK_API_KEY is set) for fast, high-craft songwriting."""
+    api_key = os.environ.get('DEEPSEEK_API_KEY', '').strip()
+    if not api_key:
+        return None
+    api_base = os.environ.get('DEEPSEEK_API_BASE', 'https://api.deepseek.com').rstrip('/')
+    model = os.environ.get('VOXA_MUSIC_LLM_MODEL', 'deepseek-chat')
+    lang_names = {
+        'en': 'English', 'ar': 'Egyptian Arabic (Masry) or modern Arabic',
+        'es': 'Spanish', 'fr': 'French', 'de': 'German',
+        'ja': 'Japanese', 'zh': 'Mandarin Chinese', 'ko': 'Korean', 'hi': 'Hindi',
+    }
+    lang_label = lang_names.get(vocal_language, vocal_language or 'English')
+    sys_prompt = (
+        'You are an award-winning songwriter and music producer writing lyrics for ACE-Step 1.5 XL. '
+        'Return ONLY valid JSON with keys: "title" (short catchy song title, 2-5 words), '
+        '"lyrics" (structured singable song lyrics with section tags like [Intro], [Verse 1], [Pre-Chorus], '
+        '[Chorus], [Verse 2], [Bridge], [Outro] matching any arrangement cues in the prompt; use "[Instrumental]" if instrumental=true), '
+        '"bpm" (integer 60-180 matching the prompt), "keyscale" (e.g. "F minor"), '
+        '"timesignature" (e.g. "4/4"), "duration" (integer seconds 60-240). '
+        f'Write the lyrics in {lang_label}. Make the lyrics vivid, rhythmic, memorable, and tailored to the exact mood and genre.'
+    )
+    user_msg = (
+        f'Style / production brief:\n{idea}\n'
+        f'{("Extra style hint: " + style_hint + chr(10)) if style_hint else ""}'
+        f'Instrumental only: {bool(instrumental)}\n'
+        f'Vocal language: {lang_label}'
+    )
+    payload = {
+        'model': model,
+        'messages': [
+            {'role': 'system', 'content': sys_prompt},
+            {'role': 'user', 'content': user_msg},
+        ],
+        'response_format': {'type': 'json_object'},
+        'temperature': 0.9,
+        'max_tokens': 1200,
+        'stream': False,
+    }
+    req = urllib.request.Request(
+        f'{api_base}/chat/completions',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'Authorization': f'Bearer {api_key}',
+            'Content-Type': 'application/json',
+        },
+        method='POST',
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        reply = json.load(r)
+    content = reply['choices'][0]['message'].get('content') or ''
+    data = json.loads(content)
+    lyrics = str(data.get('lyrics') or '').strip()
+    if not lyrics and not instrumental:
+        return None
+    if instrumental:
+        lyrics = '[Instrumental]'
+    extracted = _extract_meta(idea)
+    return {
+        'title': str(data.get('title') or _auto_title(idea, 'text2music', None)).strip()[:80],
+        'caption': idea[:2048],
+        'lyrics': lyrics[:6000],
+        'bpm': extracted.get('bpm') or data.get('bpm') or 116,
+        'keyscale': extracted.get('keyscale') or data.get('keyscale') or 'A minor',
+        'timesignature': extracted.get('timesignature') or data.get('timesignature') or '4/4',
+        'duration': int(data.get('duration') or 120),
+        'vocal_language': vocal_language,
+        'instrumental': bool(instrumental),
+        'source': 'deepseek',
+    }
+
+
+def draft_song_blueprint(idea, instrumental=False, vocal_language='en', style_hint=''):
+    """0-credit AI Songwriter: drafts structured lyrics & metadata from the user's prompt.
+
+    Priority:
+      1. DeepSeek LLM (`DEEPSEEK_API_KEY`) — ~2s, high-craft multilingual lyrics, zero GPU wake.
+      2. Modal 5Hz LM `/draft` when `VOXA_ACE_URL` is configured (validated non-empty).
+      3. Deterministic structured songwriter fallback locally.
     """
     idea = str(idea or '').strip()
     if not idea:
         raise MusicError('Describe your song idea first.')
 
+    # 1. DeepSeek LLM (fast & rich, never wipes user's style prompt)
+    try:
+        ds = _draft_via_deepseek(idea, instrumental=instrumental, vocal_language=vocal_language, style_hint=style_hint)
+        if ds and ds.get('lyrics'):
+            return ds
+    except Exception as e:
+        log.warning('DeepSeek /draft unavailable (%s), trying next backend', e)
+
+    # 2. Modal 5Hz LM fallback (only accept if it actually returned non-empty lyrics/caption)
     if ACE_URL:
         try:
             payload = json.dumps({
-                'query': f'{idea} {style_hint}'.strip(),
+                'query': f'{idea} {style_hint}'.strip()[:512],
                 'instrumental': bool(instrumental),
                 'vocal_language': vocal_language,
             }).encode('utf-8')
@@ -373,19 +475,27 @@ def draft_song_blueprint(idea, instrumental=False, vocal_language='en', style_hi
                          'Authorization': f'Bearer {ACE_TOKEN}'},
             )
             with urllib.request.urlopen(req, timeout=30) as r:
-                return json.load(r)
+                res = json.load(r)
+            if isinstance(res, dict) and (res.get('lyrics') or (instrumental and res.get('caption'))):
+                res['caption'] = idea[:2048] if idea else (res.get('caption') or '')
+                res['title'] = res.get('title') or _auto_title(idea, 'text2music', None)
+                return res
+            log.warning('Remote /draft returned empty blueprint, falling back locally')
         except Exception as e:
             log.warning('Remote /draft unavailable (%s), using built-in songwriter blueprint', e)
 
+    # 3. Deterministic structured fallback (preserves user's prompt & extracted BPM/key)
+    extracted = _extract_meta(idea)
     low = f'{idea} {style_hint}'.lower()
-    bpm = 122 if any(k in low for k in ('dance', 'synth', 'edm', 'pop', 'upbeat', 'disco')) else (
-        84 if any(k in low for k in ('lofi', 'lo-fi', 'chill', 'ballad', 'rain', 'sleep')) else 104
+    bpm = extracted.get('bpm') or (
+        122 if any(k in low for k in ('house', 'dance', 'synth', 'edm', 'pop', 'upbeat', 'disco')) else (
+            84 if any(k in low for k in ('lofi', 'lo-fi', 'chill', 'ballad', 'rain', 'sleep')) else 104
+        )
     )
-    keyscale = 'A minor' if any(k in low for k in ('night', 'dark', 'cairo', 'sad', 'neon', 'minor')) else 'G major'
-    caption = (
-        f'{idea}, studio-grade stereo mix, warm analog synth textures, crisp drums, '
-        f'expressive dynamics, rich harmonic depth'
-    )[:2048]
+    keyscale = extracted.get('keyscale') or (
+        'A minor' if any(k in low for k in ('night', 'dark', 'cairo', 'sad', 'neon', 'minor')) else 'G major'
+    )
+    caption = idea[:2048]
     if instrumental:
         lyrics = '[Instrumental]'
     elif vocal_language == 'ar':
@@ -430,7 +540,7 @@ def draft_song_blueprint(idea, instrumental=False, vocal_language='en', style_hi
         'lyrics': lyrics,
         'bpm': bpm,
         'keyscale': keyscale,
-        'timesignature': '4/4',
+        'timesignature': extracted.get('timesignature') or '4/4',
         'duration': 90,
         'vocal_language': vocal_language,
         'instrumental': bool(instrumental),
@@ -448,7 +558,9 @@ def analyze_audio_track(audio_b64=None, filename=''):
                          'Authorization': f'Bearer {ACE_TOKEN}'},
             )
             with urllib.request.urlopen(req, timeout=45) as r:
-                return json.load(r)
+                res = json.load(r)
+            if isinstance(res, dict) and (res.get('caption') or res.get('bpm')):
+                return res
         except Exception as e:
             log.warning('Remote /analyze unavailable (%s), using local analyzer', e)
 

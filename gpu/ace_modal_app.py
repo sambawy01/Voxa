@@ -115,6 +115,19 @@ def _encode_wav(audio, sr):
     return buf.getvalue()
 
 
+def _extract_audio(best):
+    """Read (wav_array, sr) from an ACE-Step result item (in-memory tensor or saved file)."""
+    import soundfile as sf
+    if best.get('tensor') is not None:
+        t = best['tensor']
+        arr = t.detach().cpu().float().numpy() if hasattr(t, 'detach') else t
+        sr = int(best.get('sample_rate') or 48000)
+        return arr, sr
+    if best.get('path'):
+        return sf.read(best['path'])
+    raise RuntimeError(f'ACE-Step returned no tensor or path: keys={list(best.keys())}')
+
+
 def _check_auth(header):
     expected = os.environ.get('VOXA_ACE_TOKEN', '')
     if not expected:
@@ -185,7 +198,7 @@ class AceBase:
                             thinking=False,
                         )
                         res = generate_music(self.dit, self.llm, params, GenerationConfig(batch_size=1))
-                        wav, sr = sf.read(res.audios[0]['path'])
+                        wav, sr = _extract_audio(res.audios[0])
                         wb = _encode_wav(master_audio(wav, sr, fade_out=0.0, loop=False), sr)
                         stems_b64[sname] = base64.b64encode(wb).decode('ascii')
                         zf.writestr(f'{sname}.wav', wb)
@@ -215,7 +228,7 @@ class AceBase:
                 seed=int(payload.get('seed', -1)),
             )
             res = generate_music(self.dit, self.llm, params, GenerationConfig(batch_size=1))
-            wav, sr = sf.read(res.audios[0]['path'])
+            wav, sr = _extract_audio(res.audios[0])
             mastered = master_audio(wav, sr, fade_out=float(payload.get('fade_out', 1.2)), loop=False)
             wb = _encode_wav(mastered, sr)
             return {
@@ -369,7 +382,7 @@ class AceFast:
                 cfg = GenerationConfig(batch_size=int(payload.get('batch_size', 1)))
                 res = generate_music(self.dit, self.llm, params, cfg)
                 best = res.audios[0]
-                wav, sr = sf.read(best['path'])
+                wav, sr = _extract_audio(best)
                 mastered = master_audio(
                     wav, sr,
                     fade_out=float(payload.get('fade_out', 1.5)),

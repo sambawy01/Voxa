@@ -128,7 +128,7 @@ details.drawer[open] summary::after{content:'▴'}
     <div class="stack mode-pane" id="pane-text2music">
       <div class="prompt-hero">
         <label for="caption">1. Describe the sound, vibe &amp; genre</label>
-        <textarea id="caption" rows="3" maxlength="512" placeholder="e.g. Late-night Cairo indie synth-pop, warm analog Juno pads, deep bass, crisp drums, emotional vocal, 114 BPM in A minor"></textarea>
+        <textarea id="caption" rows="3" maxlength="2048" placeholder="e.g. Late-night Cairo indie synth-pop, warm analog Juno pads, deep bass, crisp drums, emotional vocal, 114 BPM in A minor"></textarea>
         <div class="starters">
           <span class="dim" style="font-size:12px">Try:</span>
           <button type="button" class="starter" data-starter="cairo">Cairo Synthwave</button>
@@ -156,7 +156,7 @@ details.drawer[open] summary::after{content:'▴'}
             <button type="button" class="chip" data-tag="Outro">+ Outro</button>
           </div>
         </div>
-        <textarea id="lyrics" rows="5" maxlength="4096" placeholder="[Verse 1]&#10;Write your own lyrics here, or click Auto-Write Lyrics above…"></textarea>
+        <textarea id="lyrics" rows="5" maxlength="6000" placeholder="[Verse 1]&#10;Write your own lyrics here, or click Auto-Write Lyrics above…"></textarea>
       </div>
 
       <details class="drawer">
@@ -210,7 +210,7 @@ details.drawer[open] summary::after{content:'▴'}
       <div class="preset-cards" id="soundtrack-presets"></div>
       <div class="prompt-hero">
         <label for="st-caption">Customize the soundtrack direction</label>
-        <textarea id="st-caption" rows="2" maxlength="512" placeholder="Adjust the mood, instruments, or tempo..."></textarea>
+        <textarea id="st-caption" rows="2" maxlength="2048" placeholder="Adjust the mood, instruments, or tempo..."></textarea>
       </div>
       <div class="field-grid">
         <label>Duration (sec)<input id="st-duration" type="number" min="10" max="600" value="60"></label>
@@ -234,7 +234,7 @@ details.drawer[open] summary::after{content:'▴'}
       </div>
       <div class="prompt-hero">
         <label for="cover-caption">Target Style / Genre</label>
-        <textarea id="cover-caption" rows="2" maxlength="512" placeholder="reimagine as 1980s Tokyo city-pop with slap bass and bright brass"></textarea>
+        <textarea id="cover-caption" rows="2" maxlength="2048" placeholder="reimagine as 1980s Tokyo city-pop with slap bass and bright brass"></textarea>
       </div>
       <label>Structure Lock (<span id="cover-lock-val">0.75</span>)
         <input id="cover-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.75">
@@ -374,7 +374,7 @@ details.drawer[open] summary::after{content:'▴'}
     <div class="stack deck-pane" id="deck-remix" hidden>
       <p class="dim" style="font-size:12.5px;margin:0">Reimagine this opened track in a brand-new genre, mood, or vocal style while keeping its melody and groove. The new remix is saved straight to your library.</p>
       <label>Target Remix Style / Genre
-        <textarea id="tr-remix-caption" rows="2" maxlength="512" placeholder="e.g. transform into a moody 1980s synthwave remix with gated drums and lush analog bass"></textarea>
+        <textarea id="tr-remix-caption" rows="2" maxlength="2048" placeholder="e.g. transform into a moody 1980s synthwave remix with gated drums and lush analog bass"></textarea>
       </label>
       <label>Structure Lock (<span id="tr-remix-lock-val">0.70</span> — higher keeps more of the original melody)
         <input id="tr-remix-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.70">

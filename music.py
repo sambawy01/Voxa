@@ -260,12 +260,12 @@ def compile_song_request(raw):
     if duration != -1:
         duration = max(10, min(600, duration))
 
-    if len(caption) > 512:
-        caption = caption[:512]
-        warnings.append('Caption truncated to ACE-Step maximum of 512 characters.')
-    if len(lyrics) > 4096:
-        lyrics = lyrics[:4096]
-        warnings.append('Lyrics truncated to ACE-Step maximum of 4,096 characters.')
+    if len(caption) > 2048:
+        caption = caption[:2048]
+        warnings.append('Style prompt truncated to maximum of 2,048 characters.')
+    if len(lyrics) > 6000:
+        lyrics = lyrics[:6000]
+        warnings.append('Lyrics truncated to maximum of 6,000 characters.')
     if task in ('text2music', 'soundtrack') and not caption:
         raise MusicError('Please enter a style prompt (caption) describing the music.')
 
@@ -385,7 +385,7 @@ def draft_song_blueprint(idea, instrumental=False, vocal_language='en', style_hi
     caption = (
         f'{idea}, studio-grade stereo mix, warm analog synth textures, crisp drums, '
         f'expressive dynamics, rich harmonic depth'
-    )[:512]
+    )[:2048]
     if instrumental:
         lyrics = '[Instrumental]'
     elif vocal_language == 'ar':

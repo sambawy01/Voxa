@@ -272,50 +272,104 @@ async function fileToBase64(file) {
 }
 
 async function submitMusicJob(payload, statusEl) {
-  statusEl.textContent = 'Submitting to Voxa Audio Lab…';
-  const r = await fetch('/api/music/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify(payload),
-  });
-  const data = await r.json().catch(() => ({}));
-  if (r.status === 401) {
-    statusEl.textContent = data.error || 'Sign in to generate music.';
-    openAuthModal(() => submitMusicJob(payload, statusEl));
-    return null;
-  }
-  if (!r.ok) {
-    statusEl.textContent = data.error || 'Generation failed.';
-    return null;
-  }
-  refreshCredits();
-  const jobId = data.job.id;
-  statusEl.textContent = data.job.stage || 'Synthesizing…';
-  for (let i = 0; i < 180; i++) {
-    await new Promise(res => setTimeout(res, 750));
-    const jr = await fetch(`/api/music/job/${jobId}`, { cache: 'no-store' });
-    const job = await jr.json();
-    statusEl.textContent = job.stage || job.status;
-    if (job.status === 'done') {
-      const tr = {
-        id: job.id,
-        title: job.title,
-        ...job.result,
-      };
-      setActiveTrack(tr);
-      await saveTrackToLibrary(tr);
-      renderLibrary();
-      statusEl.textContent = `Done on ${job.checkpoint}!`;
-      return tr;
+  const genBtn = $('generate-btn');
+  const progBox = $('gen-progress');
+  const stageEl = $('gen-stage');
+  const timerEl = $('gen-timer');
+  const barEl = $('gen-bar');
+  const origLabel = genBtn.textContent;
+  const t0 = Date.now();
+  let timer = null;
+
+  const setBusy = (busy, label = '') => {
+    genBtn.disabled = busy;
+    genBtn.style.opacity = busy ? '0.72' : '1';
+    if (progBox) progBox.hidden = !busy;
+    if (busy) {
+      statusEl.textContent = '';
+      if (stageEl && label) stageEl.textContent = label;
+      if (barEl) barEl.style.width = '14%';
+      if (timerEl) timerEl.textContent = '0:00';
+      genBtn.textContent = '⏳ Generating… 0:00';
+      timer = setInterval(() => {
+        const sec = Math.floor((Date.now() - t0) / 1000);
+        const ts = formatTime(sec);
+        if (timerEl) timerEl.textContent = ts;
+        genBtn.textContent = `⏳ Generating… ${ts}`;
+        if (barEl) {
+          const pct = Math.min(92, 14 + sec * 2.2);
+          barEl.style.width = `${pct}%`;
+        }
+      }, 500);
+    } else {
+      if (timer) clearInterval(timer);
+      genBtn.textContent = origLabel;
+      refreshPreflight();
     }
-    if (job.status === 'error') {
-      refreshCredits();
-      statusEl.textContent = `Error: ${job.error}${job.refunded ? ' (credits refunded)' : ''}`;
+  };
+
+  setBusy(true, 'Submitting to Voxa Audio Lab…');
+  try {
+    const r = await fetch('/api/music/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      setBusy(false);
+      statusEl.textContent = data.error || 'Sign in to generate music.';
+      openAuthModal(() => submitMusicJob(payload, statusEl));
       return null;
     }
+    if (!r.ok) {
+      setBusy(false);
+      statusEl.textContent = data.error || 'Generation failed.';
+      return null;
+    }
+    refreshCredits();
+    const jobId = data.job.id;
+    if (stageEl) stageEl.textContent = data.job.stage || 'Synthesizing on ACE-Step 1.5 XL…';
+    for (let i = 0; i < 360; i++) {
+      await new Promise(res => setTimeout(res, 750));
+      const jr = await fetch(`/api/music/job/${jobId}`, { cache: 'no-store' });
+      const job = await jr.json();
+      if (stageEl) stageEl.textContent = job.stage || job.status;
+      if (job.status === 'done') {
+        if (barEl) barEl.style.width = '100%';
+        // Download WAV Blob once and store locally in IndexedDB so library never expires
+        let blob = null;
+        let localUrl = job.result.audio_url;
+        try {
+          const ar = await fetch(job.result.audio_url);
+          if (ar.ok) {
+            blob = await ar.blob();
+            localUrl = URL.createObjectURL(blob);
+          }
+        } catch {}
+        const tr = { id: job.id, title: job.title, ...job.result, audio_url: localUrl, blob };
+        setBusy(false);
+        setActiveTrack(tr);
+        await saveTrackToLibrary(tr);
+        renderLibrary();
+        statusEl.textContent = `✓ Done on ${job.checkpoint}!`;
+        return tr;
+      }
+      if (job.status === 'error') {
+        setBusy(false);
+        refreshCredits();
+        statusEl.textContent = `Error: ${job.error}${job.refunded ? ' (credits automatically refunded)' : ''}`;
+        return null;
+      }
+    }
+    setBusy(false);
+    statusEl.textContent = 'Timed out waiting for GPU. Please try again.';
+    return null;
+  } catch (e) {
+    setBusy(false);
+    statusEl.textContent = `Network error: ${e.message || e}`;
+    return null;
   }
-  statusEl.textContent = 'Timed out waiting for job.';
-  return null;
 }
 
 // --- Speech-Ducking Preview (Web Audio API) -------------------------------------------------
@@ -397,7 +451,10 @@ async function renderLibrary() {
     btn.className = 'small';
     btn.type = 'button';
     btn.textContent = 'Load';
-    btn.addEventListener('click', () => setActiveTrack(tr));
+    btn.addEventListener('click', () => {
+      const audio_url = tr.blob ? URL.createObjectURL(tr.blob) : tr.audio_url;
+      setActiveTrack({ ...tr, audio_url });
+    });
     li.appendChild(btn);
     ul.appendChild(li);
   });

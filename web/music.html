@@ -263,6 +263,19 @@ details.drawer[open] summary::after{content:'▴'}
     </div>
 
     <button class="primary create-cta" type="button" id="generate-btn">✨ Generate Music (1 credit)</button>
+    <div id="gen-progress" hidden style="padding:14px 16px;border-radius:14px;border:1px solid rgba(167,139,250,.45);background:rgba(139,92,246,.12);display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between">
+        <div class="row" style="gap:10px">
+          <div class="wave live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <strong id="gen-stage" style="font-size:14px;color:#fff">Connecting to Modal L4 GPU…</strong>
+        </div>
+        <span id="gen-timer" style="font-family:monospace;font-size:13px;color:#c4b5fd;font-weight:700">0:00</span>
+      </div>
+      <div style="height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden">
+        <div id="gen-bar" style="height:100%;width:12%;border-radius:99px;background:var(--grad);transition:width .4s ease"></div>
+      </div>
+      <span id="gen-hint" class="dim" style="font-size:12px">First track after idle warms up ACE-Step 1.5 XL on L4 GPU (~15–35s). Credits are auto-refunded if anything fails.</span>
+    </div>
     <p class="status" id="gen-status" role="status" style="margin:0;text-align:center"></p>
   </section>
 

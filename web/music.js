@@ -68,70 +68,29 @@ async function loadLibrary() {
   }
 }
 
-// --- Zero-Cost Client-Side Interactive Demo Track Generator ---------------------------------
-function makeDemoTrackWav(bpm = 86, isMinor = true, dur = 10) {
-  const sr = 22050;
-  const n = Math.floor(sr * dur);
-  const buf = new ArrayBuffer(44 + n * 4);
-  const dv = new DataView(buf);
-  const str = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
-  str(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); str(8, 'WAVE');
-  str(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
-  dv.setUint16(22, 2, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 4, true);
-  dv.setUint16(32, 4, true); dv.setUint16(34, 16, true);
-  str(36, 'data'); dv.setUint32(40, n * 4, true);
-
-  const beat = 60 / bpm;
-  const chords = isMinor
-    ? [[220, 261.6, 329.6], [196, 233.1, 293.7], [174.6, 220, 261.6], [164.8, 207.7, 246.9]]
-    : [[261.6, 329.6, 392.0], [196, 246.9, 293.7], [220, 261.6, 329.6], [174.6, 220, 261.6]];
-  const peaks = new Float32Array(96);
-  for (let i = 0; i < n; i++) {
-    const t = i / sr;
-    const ch = chords[Math.floor(t / (beat * 4)) % chords.length];
-    const bp = (t % beat) / beat;
-    const pad = (Math.sin(2 * Math.PI * ch[0] * t) + Math.sin(2 * Math.PI * ch[1] * t) + Math.sin(2 * Math.PI * ch[2] * t)) * 0.13;
-    const kick = Math.sin(2 * Math.PI * (90 * Math.exp(-bp * 10) + 40) * t) * 0.25 * Math.exp(-bp * 13);
-    const mel = Math.sin(2 * Math.PI * ch[Math.floor(t / (beat * 0.5)) % 3] * 2 * t) * 0.1 * Math.exp(-((t % (beat * 0.5)) / (beat * 0.5)) * 3);
-    const env = Math.min(1, t / 0.15) * (t > dur - 1.2 ? Math.max(0, (dur - t) / 1.2) : 1);
-    const l = Math.max(-1, Math.min(1, (pad + kick + mel) * env));
-    const r = Math.max(-1, Math.min(1, (pad * 0.92 + kick + mel * 1.08) * env));
-    dv.setInt16(44 + i * 4, l * 24000, true);
-    dv.setInt16(44 + i * 4 + 2, r * 24000, true);
-    const bin = Math.min(95, Math.floor((i / n) * 96));
-    peaks[bin] = Math.max(peaks[bin], Math.abs(l));
-  }
-  return { url: URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })), peaks: Array.from(peaks), duration: dur };
-}
-
-function loadDemoTrack(kind = 'lofi') {
-  const isLofi = kind === 'lofi';
-  const demo = makeDemoTrackWav(isLofi ? 86 : 118, isLofi, 10);
-  setActiveTrack({
-    id: 'demo-' + kind,
-    title: isLofi ? 'Demo · Late-Night Cairo Lo-Fi Bed' : 'Demo · Neon Skyline Synth-Pop',
-    audio_url: demo.url,
-    duration: demo.duration,
-    bpm: isLofi ? 86 : 118,
-    keyscale: isLofi ? 'A minor' : 'G major',
-    engine: 'Interactive Demo (0 GPU cost)',
-    seed: isLofi ? 42086 : 77118,
-    peaks: demo.peaks,
-    lrc: isLofi
-      ? [
-          { time: 0, end: 3.3, text: '[Intro] Warm Rhodes & muted kick' },
-          { time: 3.3, end: 6.6, text: '[Loop Bed] Open midrange for podcast hosts' },
-          { time: 6.6, end: 10.0, text: '[Outro] Clean crossfade ready' },
-        ]
-      : [
-          { time: 0, end: 2.5, text: '[Verse 1] City lights hum softly on the studio glass' },
-          { time: 2.5, end: 5.0, text: 'Static turns to rhythm as the evening wakes' },
-          { time: 5.0, end: 7.5, text: '[Chorus] TURN THE VOLUME UP AND LET THE MELODY RUN' },
-          { time: 7.5, end: 10.0, text: '(oh, let it run) Making magic in the lab tonight' },
-        ],
-    stems: {},
-  });
-}
+// --- Starter Inspiration Prompts (1-tap fill, zero fake audio) ------------------------------
+const STARTER_PROMPTS = {
+  cairo: {
+    caption: 'late-night Cairo indie synthwave, lush analog Juno pads, warm sub-bass, crisp gated drums, 114 BPM in A minor',
+    lang: 'en',
+    instrumental: false,
+  },
+  arabic_pop: {
+    caption: 'modern Egyptian pop ballad, acoustic oud and warm guitar groove, tight modern percussion, emotive Arabic vocal, 102 BPM in D minor',
+    lang: 'ar',
+    instrumental: false,
+  },
+  indie: {
+    caption: 'dreamy indie alternative rock, shimmering reverb guitars, warm live bass, driving acoustic drums, intimate vocal, 120 BPM in G major',
+    lang: 'en',
+    instrumental: false,
+  },
+  lofi: {
+    caption: 'warm lo-fi chillhop beat, dusty Rhodes electric piano, vinyl crackle, soft muted kick and snare, relaxing study vibe, 84 BPM in A minor',
+    lang: 'en',
+    instrumental: true,
+  },
+};
 
 // --- Waveform Canvas & Region Selection -----------------------------------------------------
 function drawWaveform() {
@@ -182,6 +141,7 @@ function updateRegion(start, end) {
 
 function setActiveTrack(track) {
   state.currentTrack = track;
+  $('stage-card').hidden = false;
   state.waveformPeaks = track.peaks || Array.from({ length: 96 }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.28 + (track.seed || 1))));
   $('track-title').textContent = track.title || 'Untitled Track';
   $('track-meta').textContent = `${track.bpm || '—'} BPM · ${track.keyscale || 'Auto'} · ${track.engine || 'ACE-Step 1.5 XL'} · Seed ${track.seed || '—'}`;
@@ -191,6 +151,7 @@ function setActiveTrack(track) {
   updateRegion(0, Math.min(6, track.duration || 6));
   renderLrc(track.lrc || []);
   renderStems(track.stems || {}, track.stems_zip_url);
+  $('stage-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderLrc(lrc) {
@@ -421,14 +382,14 @@ async function exportLyricVideo() {
 
 async function renderLibrary() {
   const items = await loadLibrary();
+  const card = $('lib-card');
   const ul = $('lib-list');
   ul.innerHTML = '';
   if (!items.length) {
-    ul.innerHTML = '<li><span class="dim">Your generated songs &amp; podcast soundtracks appear here.</span><button class="small" type="button" id="load-pop-demo">Load Synth-Pop Demo</button></li>';
-    const b = $('load-pop-demo');
-    if (b) b.addEventListener('click', () => loadDemoTrack('pop'));
+    if (card) card.hidden = true;
     return;
   }
+  if (card) card.hidden = false;
   items.slice(0, 12).forEach(tr => {
     const li = document.createElement('li');
     li.innerHTML = `<div><b>${tr.title || 'Track'}</b><div class="dim" style="font-size:12px">${tr.bpm || '—'} BPM · ${tr.keyscale || 'Auto'} · ${formatTime(tr.duration)}</div></div>`;
@@ -523,11 +484,30 @@ async function init() {
   });
   $('cover-strength').addEventListener('input', () => { $('cover-lock-val').textContent = $('cover-strength').value; });
 
-  // 0-credit Draft Lyrics
+  // 1-tap starter prompt chips
+  document.querySelectorAll('[data-starter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const s = STARTER_PROMPTS[btn.dataset.starter];
+      if (!s) return;
+      $('caption').value = s.caption;
+      $('vocal-lang').value = s.lang;
+      $('instrumental').checked = !!s.instrumental;
+      $('lyrics-wrap').hidden = !!s.instrumental;
+      $('caption').focus();
+      refreshPreflight();
+    });
+  });
+
+  $('instrumental').addEventListener('change', () => {
+    $('lyrics-wrap').hidden = $('instrumental').checked;
+    refreshPreflight();
+  });
+
+  // 0-credit Draft Lyrics (reads directly from the main prompt box)
   $('draft-btn').addEventListener('click', async () => {
-    const idea = $('idea-input').value.trim();
-    if (!idea) { $('gen-status').textContent = 'Enter a 1-line idea first.'; return; }
-    $('gen-status').textContent = 'Drafting song blueprint (0 credits)…';
+    const idea = $('caption').value.trim();
+    if (!idea) { $('gen-status').textContent = 'Describe your song vibe in box 1 first (or tap a starter chip above).'; $('caption').focus(); return; }
+    $('gen-status').textContent = 'Writing lyrics from your prompt (0 credits)…';
     const r = await fetch('/api/music/draft', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idea, instrumental: $('instrumental').checked, vocal_language: $('vocal-lang').value }),
@@ -779,7 +759,6 @@ async function init() {
   };
   $('topup-btn').addEventListener('click', startTopup);
 
-  loadDemoTrack('lofi');
   refreshPreflight();
   refreshCredits();
   renderLibrary();

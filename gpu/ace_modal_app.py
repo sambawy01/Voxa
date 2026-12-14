@@ -38,8 +38,8 @@ image = (
     modal.Image.debian_slim(python_version='3.11')
     .apt_install('ffmpeg', 'libsndfile1', 'git', 'build-essential')
     .pip_install(
-        'torch>=2.6,<2.11',
-        'torchaudio',
+        'torch==2.10.0',
+        'torchaudio==2.10.0',
         'soundfile',
         'numpy<2.3',
         'scipy>=1.10.1',

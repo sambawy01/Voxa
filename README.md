@@ -139,6 +139,9 @@ python scripts/fetch_vendor.py
 pip install numpy onnx onnxruntime && python scripts/build_hojo.py   # ~126 MB into static/
 python scripts/build_tiny_voca.py                                    # ~50 MB into static/ (checked downloads)
 python scripts/build_tiny_voca_english.py                            # ~24 MB into static/ (shares tiny-voca's Pyodide)
+# MOSS-TTS-Nano's voices are already in web/moss-voices.json (its 716 MB of weights load from Hugging
+# Face in the browser); to re-encode them from their CC0 clips: pip install onnxruntime scipy soundfile
+python scripts/build_moss.py
 
 python -m unittest discover -s tests          # fast, no model needed
 python scripts/smoke.py http://localhost:8080 # end to end, real model

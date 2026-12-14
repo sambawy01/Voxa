@@ -751,6 +751,11 @@ class LiteCatalogueTest(ServerTestCase):
         self.assertEqual(len(phonon), 8)
         self.assertEqual(sorted((v['source'], v['gender'], v['lang']) for v in tiny),
                          [('F2', 'female', 'a'), ('M2', 'male', 'a')])
+        english = [v for v in voices if v['engine'] == 'tinyvocaen']
+        self.assertEqual(sorted((v['source'], v['gender'], v['lang']) for v in english),
+                         [('a000', 'female', 'a'), ('am6', 'male', 'a'), ('nf2', 'female', 'a'), ('nm2', 'male', 'a'),
+                          ('pf4', 'female', 'a'), ('pm2', 'male', 'a'), ('sf1', 'female', 'a'), ('sm3', 'male', 'a')])
+        self.assertFalse(any(v.get('desktop') for v in english))
         self.assertEqual(sorted(v['source'] for v in hojo),
                          [f'hojo_en_f_0{i}' for i in range(1, 8)] + [f'hojo_en_m_0{i}' for i in range(1, 6)]
                          + ['hojo_en_u_01', 'hojo_zh_f_01', 'hojo_zh_f_02'])
@@ -841,6 +846,10 @@ class LiteCatalogueTest(ServerTestCase):
         self.assertEqual(headers['Cross-Origin-Embedder-Policy'], 'require-corp')
         self.assertNotIn(b'{{', js)
         self.assertIn(f'/static/{server.TINYVOCA_DIR}/pyodide/pyodide.js'.encode(), js)
+        # tiny-voca-english runs in the same worker (?english), from its own folder, on tiny-voca's Pyodide
+        self.assertIn(f'/static/{server.TINYVOCA_EN_DIR}/'.encode(), js)
+        code, _, _ = self.req('/tiny-voca-worker.js?english')
+        self.assertEqual(code, 200)
         self.assertIn(f'/static/onnxruntime-web-{server.ORT_VERSION}/'.encode(), js)
         # Model files are streamed from static/ with the same long-lived, isolated headers.
         import tempfile
@@ -889,6 +898,8 @@ class LiteCatalogueTest(ServerTestCase):
             'unknown engine': ([dict(voice, engine='other')], base),
             'F2 and M2 only': ([dict(voice, engine='tinyvoca', source='F3')], base),
             'English voices F2': ([dict(voice, engine='tinyvoca', source='F2', lang='b')], base),
+            'eight English voices only': ([dict(voice, engine='tinyvocaen', source='F2')], base),
+            'tiny-voca-english has its eight': ([dict(voice, engine='tinyvocaen', source='a000', lang='b')], base),
             'unexpected file path': ([dict(voice, file='../../etc/passwd')], base),
             'default': ([voice], dict(base, expressiveness=[{'id': 'n', 'name': 'N', 'temperature': 0.3}])),
         }
@@ -1004,7 +1015,7 @@ class OnDeviceOnlyTest(ServerTestCase):
         langs = set(v['lite']['voices'])
         self.assertTrue({'a', 'b', 'z', 'ar', 'de', 'f', 'j', 'ko'} <= langs)
         self.assertEqual(len(langs), 49)
-        self.assertEqual(sum(len(x) for x in v['lite']['voices'].values()), 628)
+        self.assertEqual(sum(len(x) for x in v['lite']['voices'].values()), 636)
         _, _, body = self.req('/api/languages')
         self.assertEqual(set(json.loads(body)['languages']), langs)
         _, _, body = self.req('/api/config')

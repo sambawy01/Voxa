@@ -901,6 +901,86 @@
     "accent": "American",
     "engine": "tinyvoca",
     "source": "M2"
+   },
+   {
+    "id": "ada",
+    "name": "Ada",
+    "lang": "a",
+    "gender": "female",
+    "accent": "American",
+    "age": "Assistant style",
+    "engine": "tinyvocaen",
+    "source": "a000"
+   },
+   {
+    "id": "alec",
+    "name": "Alec",
+    "lang": "a",
+    "gender": "male",
+    "accent": "American",
+    "age": "Assistant style",
+    "engine": "tinyvocaen",
+    "source": "am6"
+   },
+   {
+    "id": "noelle",
+    "name": "Noelle",
+    "lang": "a",
+    "gender": "female",
+    "accent": "American",
+    "age": "News style",
+    "engine": "tinyvocaen",
+    "source": "nf2"
+   },
+   {
+    "id": "neil",
+    "name": "Neil",
+    "lang": "a",
+    "gender": "male",
+    "accent": "American",
+    "age": "News style",
+    "engine": "tinyvocaen",
+    "source": "nm2"
+   },
+   {
+    "id": "sasha",
+    "name": "Sasha",
+    "lang": "a",
+    "gender": "female",
+    "accent": "American",
+    "age": "Story style",
+    "engine": "tinyvocaen",
+    "source": "sf1"
+   },
+   {
+    "id": "simon",
+    "name": "Simon",
+    "lang": "a",
+    "gender": "male",
+    "accent": "American",
+    "age": "Story style",
+    "engine": "tinyvocaen",
+    "source": "sm3"
+   },
+   {
+    "id": "piper",
+    "name": "Piper",
+    "lang": "a",
+    "gender": "female",
+    "accent": "American",
+    "age": "Promo style",
+    "engine": "tinyvocaen",
+    "source": "pf4"
+   },
+   {
+    "id": "pierce",
+    "name": "Pierce",
+    "lang": "a",
+    "gender": "male",
+    "accent": "American",
+    "age": "Promo style",
+    "engine": "tinyvocaen",
+    "source": "pm2"
    }
   ],
   "engines": {

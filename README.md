@@ -138,6 +138,7 @@ python server.py                   # http://localhost:8080
 python scripts/fetch_vendor.py
 pip install numpy onnx onnxruntime && python scripts/build_hojo.py   # ~126 MB into static/
 python scripts/build_tiny_voca.py                                    # ~50 MB into static/ (checked downloads)
+python scripts/build_tiny_voca_english.py                            # ~24 MB into static/ (shares tiny-voca's Pyodide)
 
 python -m unittest discover -s tests          # fast, no model needed
 python scripts/smoke.py http://localhost:8080 # end to end, real model

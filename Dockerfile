@@ -29,6 +29,11 @@ COPY scripts/build_tiny_voca.py /tmp/build_tiny_voca.py
 COPY vendor/dizione /app/vendor/dizione
 RUN mkdir -p /app/scripts && cp /tmp/build_tiny_voca.py /app/scripts/ && python /app/scripts/build_tiny_voca.py /out
 
+# tiny-voca-english (eight voices, its own phonemizer code), pinned and checked; it runs on tiny-voca's Pyodide.
+FROM python:3.11-slim AS tinyvocaen
+COPY scripts/build_tiny_voca_english.py /tmp/build_tiny_voca_english.py
+RUN python /tmp/build_tiny_voca_english.py /out
+
 # The model, all 54 voices and every language's G2P data are baked into the image, so
 # the running server never fetches from Hugging Face (which rate-limits anonymous pulls).
 FROM python:3.11-slim
@@ -77,6 +82,8 @@ RUN python /tmp/fetch_vendor.py /app/static && rm /tmp/fetch_vendor.py
 COPY --from=hojo /out /app/static
 # tiny-voca's files (~50 MB), likewise.
 COPY --from=tinyvoca /out /app/static
+# tiny-voca-english's files (~24 MB), likewise.
+COPY --from=tinyvocaen /out /app/static
 # Supertonic 3 and Kale TTS nano, likewise; Pocket TTS's WebAssembly runtime from vendor/
 # (its weights and voices load from Hugging Face in the browser).
 COPY --from=supertonic /out /app/static

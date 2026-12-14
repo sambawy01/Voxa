@@ -45,8 +45,21 @@
 .deck-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--dim);padding:7px 12px;border-radius:10px;font:700 12.5px var(--font);cursor:pointer}
 .deck-tabs button.active{color:#fff;background:var(--grad);border-color:transparent}
 .stem-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:13px}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px}
+.dl-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;transition:.16s}
+.dl-card:hover:not(:disabled){border-color:rgba(167,139,250,.7);background:rgba(139,92,246,.18);transform:translateY(-1px)}
+.dl-card:disabled{opacity:.55;cursor:wait}
+.dl-card b{font-size:13.5px;display:flex;align-items:center;gap:6px}
+.dl-card small{font-size:11.5px;color:var(--dim)}
+.dl-card.featured{border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.09)}
 .lib-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.lib-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.lib-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 14px;border-radius:13px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.16s}
+.lib-list li:hover{border-color:rgba(167,139,250,.55);background:rgba(139,92,246,.1)}
+.lib-list li.active{border-color:#a78bfa;background:rgba(139,92,246,.2);box-shadow:0 0 0 2px rgba(139,92,246,.22)}
+.lib-main{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lib-title{font-weight:750;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.lib-badge{font-size:10.5px;font-weight:750;padding:2px 7px;border-radius:999px;background:rgba(34,211,238,.18);color:#67e8f9;border:1px solid rgba(34,211,238,.35)}
+.lib-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row .primary{flex:1 1 180px}
 details.drawer{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.02)}
@@ -279,16 +292,17 @@ details.drawer[open] summary::after{content:'▴'}
     <p class="status" id="gen-status" role="status" style="margin:0;text-align:center"></p>
   </section>
 
-  <!-- STUDIO STAGE & PRODUCTION DECK (APPEARS ONCE A REAL TRACK IS GENERATED OR LOADED) -->
+  <!-- STUDIO STAGE & PRODUCTION DECK (OPENS FOR ANY GENERATED OR SELECTED LIBRARY TRACK) -->
   <section class="card stack" id="stage-card" hidden>
-    <div class="card-head" style="justify-content:space-between;flex-wrap:wrap">
+    <div class="card-head" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
       <div>
         <h2 id="track-title">Your Track</h2>
         <p class="sub" id="track-meta"></p>
       </div>
       <div class="row">
-        <button class="small" type="button" id="play-btn">▶ Play</button>
-        <button class="small" type="button" id="duck-btn" title="Test how a podcast host voice sounds over this music">🎙 Test Speech Ducking</button>
+        <button class="primary" type="button" id="play-btn" style="flex:0 0 auto;padding:9px 18px">▶ Play</button>
+        <button class="small" type="button" id="quick-dl-btn">⬇ Download</button>
+        <button class="small" type="button" id="duck-btn" title="Test how a podcast host voice sounds over this music">🎙 Ducking</button>
       </div>
     </div>
 
@@ -302,68 +316,125 @@ details.drawer[open] summary::after{content:'▴'}
 
     <audio id="audio-el" hidden crossorigin="anonymous"></audio>
 
-    <div class="lrc-box" id="lrc-box" aria-label="Synced lyrics"></div>
+    <div class="lrc-box" id="lrc-box" aria-label="Synced lyrics" hidden></div>
 
-    <!-- PRODUCTION DECK (4 CONTEXTUAL TOOLS) -->
-    <div class="deck-tabs" role="tablist">
-      <button type="button" class="active" data-deck="repaint">Fix a Line (Repaint)</button>
-      <button type="button" data-deck="lego">Add Layer (Lego)</button>
-      <button type="button" data-deck="stems">12-Stem Mixer</button>
-      <button type="button" data-deck="export">Export &amp; Voxa Send</button>
+    <!-- PRODUCTION DECK (ALL OPTIONS FOR THE OPENED / SELECTED TRACK) -->
+    <div class="deck-tabs" role="tablist" aria-label="Track options">
+      <button type="button" class="active" data-deck="export">⬇ Download (All Formats)</button>
+      <button type="button" data-deck="remix">🔁 Remix / Cover</button>
+      <button type="button" data-deck="repaint">✂️ Edit / Repaint Part</button>
+      <button type="button" data-deck="lego">🎸 Add Layer (Lego)</button>
+      <button type="button" data-deck="stems">🎛 12-Stem Mixer</button>
     </div>
 
-    <div class="stack deck-pane" id="deck-repaint">
+    <!-- DECK 1: DOWNLOAD IN ALL FORMATS & VOXA LIBRARY -->
+    <div class="stack deck-pane" id="deck-export">
+      <div class="dl-grid" id="dl-format-grid">
+        <button class="dl-card featured" type="button" data-dl-fmt="wav">
+          <b>⬇ WAV (16-bit)</b>
+          <small>48 kHz Stereo Studio Master · Instant</small>
+        </button>
+        <button class="dl-card featured" type="button" data-dl-fmt="mp3">
+          <b>⬇ MP3 (320 kbps)</b>
+          <small>Best Universal Quality · Phone &amp; Share</small>
+        </button>
+        <button class="dl-card" type="button" data-dl-fmt="mp3_192">
+          <b>⬇ MP3 (192 kbps)</b>
+          <small>Compact · Fast Social &amp; Messaging</small>
+        </button>
+        <button class="dl-card" type="button" data-dl-fmt="flac">
+          <b>⬇ FLAC (Lossless)</b>
+          <small>Studio Lossless · Smaller File</small>
+        </button>
+        <button class="dl-card" type="button" data-dl-fmt="wav24">
+          <b>⬇ WAV (24-bit)</b>
+          <small>48 kHz Mastering &amp; DAW Ready</small>
+        </button>
+        <button class="dl-card" type="button" data-dl-fmt="ogg">
+          <b>⬇ OGG (Opus)</b>
+          <small>Web, Podcasts &amp; Game Engines</small>
+        </button>
+        <button class="dl-card" type="button" data-dl-fmt="aiff">
+          <b>⬇ AIFF (Apple)</b>
+          <small>Uncompressed · Logic Pro &amp; Final Cut</small>
+        </button>
+        <button class="dl-card" type="button" id="dl-lrc-btn">
+          <b>⬇ Lyrics (.LRC)</b>
+          <small>Time-Synced Karaoke / Subtitles</small>
+        </button>
+      </div>
+      <div class="row">
+        <button class="small" type="button" id="video-btn">🎬 Export Lyric Video (.webm · 0 cr)</button>
+        <button class="primary" type="button" id="send-voxa-btn">★ Pin as Voxa Soundtrack (Podcasts / Books / Shows)</button>
+      </div>
+      <p class="dim" id="export-status" style="font-size:12.5px;margin:0"></p>
+    </div>
+
+    <!-- DECK 2: REMIX / COVER SELECTED TRACK -->
+    <div class="stack deck-pane" id="deck-remix" hidden>
+      <p class="dim" style="font-size:12.5px;margin:0">Reimagine this opened track in a brand-new genre, mood, or vocal style while keeping its melody and groove. The new remix is saved straight to your library.</p>
+      <label>Target Remix Style / Genre
+        <textarea id="tr-remix-caption" rows="2" maxlength="512" placeholder="e.g. transform into a moody 1980s synthwave remix with gated drums and lush analog bass"></textarea>
+      </label>
+      <label>Structure Lock (<span id="tr-remix-lock-val">0.70</span> — higher keeps more of the original melody)
+        <input id="tr-remix-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.70">
+      </label>
+      <label>Optional Rewritten Lyrics (leave blank to keep original)
+        <textarea id="tr-remix-lyrics" rows="3" placeholder="Optional new lyrics for the remix…"></textarea>
+      </label>
+      <button class="primary" type="button" id="tr-remix-run-btn">🔁 Remix Opened Track (1 cr)</button>
+    </div>
+
+    <!-- DECK 3: EDIT / REPAINT PART OF SELECTED TRACK -->
+    <div class="stack deck-pane" id="deck-repaint" hidden>
+      <p class="dim" style="font-size:12.5px;margin:0">Drag across the waveform above (or click any lyric line) to pick the exact section you want to fix, rewrite, or extend.</p>
       <div class="field-grid">
         <label>Start (sec)<input id="rp-start" type="number" step="0.5" min="0" value="0"></label>
         <label>End (sec, -1 = end)<input id="rp-end" type="number" step="0.5" min="-1" value="6"></label>
       </div>
       <label>Updated Lyrics or Style for Selected Region
-        <textarea id="rp-lyrics" rows="2" placeholder="Type replacement line or leave blank to re-roll instrumentation..."></textarea>
+        <textarea id="rp-lyrics" rows="2" placeholder="Type replacement line or style direction, or leave blank to re-roll instrumentation..."></textarea>
       </label>
       <div class="row">
         <button class="small" type="button" id="rp-extend-btn">Set to Extend Ending (-1)</button>
-        <button class="primary" type="button" id="rp-run-btn">Repaint Region (1 cr)</button>
+        <button class="primary" type="button" id="rp-run-btn">✂️ Repaint Selected Region (1 cr)</button>
       </div>
     </div>
 
+    <!-- DECK 4: ADD INSTRUMENT LAYER (LEGO) -->
     <div class="stack deck-pane" id="deck-lego" hidden>
       <p class="dim" style="font-size:12.5px;margin:0">Uses <b>ACE-Step 1.5 XL Base</b> (<code>lego</code>) to overdub one isolated instrument over your selected waveform region.</p>
       <div class="field-grid">
         <label>Instrument Layer<select id="lego-track"></select></label>
         <label>Style Note<input id="lego-caption" type="text" placeholder="e.g. soaring emotional violin solo"></label>
       </div>
-      <button class="primary" type="button" id="lego-run-btn">Add Instrument Layer (2 cr)</button>
+      <button class="primary" type="button" id="lego-run-btn">🎸 Add Instrument Layer (2 cr)</button>
     </div>
 
+    <!-- DECK 5: 12-STEM SPLITTER & MIXER -->
     <div class="stack deck-pane" id="deck-stems" hidden>
       <div class="row">
         <select id="extract-track" style="flex:1"></select>
-        <button class="small" type="button" id="extract-one-btn">Extract Stem (2 cr)</button>
-        <button class="primary" type="button" id="extract-pack-btn">6-Stem Studio Pack (4 cr)</button>
+        <button class="small" type="button" id="extract-one-btn">Extract 1 Stem (2 cr)</button>
+        <button class="primary" type="button" id="extract-pack-btn">🎛 6-Stem Studio Pack ZIP (4 cr)</button>
       </div>
       <div class="stack" id="stems-list">
         <p class="dim" style="font-size:13px;margin:0">Extract any of the 12 ACE-Step stems or a full 6-stem pack to solo/mute layers and download a ZIP.</p>
       </div>
     </div>
 
-    <div class="stack deck-pane" id="deck-export" hidden>
-      <div class="row">
-        <button class="small" type="button" id="dl-wav-btn">⬇ Download WAV</button>
-        <button class="small" type="button" id="dl-lrc-btn">⬇ Download .LRC</button>
-        <button class="small" type="button" id="video-btn">🎬 Export Lyric Video (0 cr)</button>
-      </div>
-      <div class="row">
-        <button class="primary" type="button" id="send-voxa-btn">★ Save to Voxa Soundtrack Library (Podcasts / Shows / Books)</button>
-      </div>
-      <p class="dim" id="export-status" style="font-size:12.5px;margin:0"></p>
-    </div>
+    <p class="status" id="deck-status" role="status" style="margin:0"></p>
   </section>
 
-  <!-- LOCAL TRACK LIBRARY (ONLY SHOWN ONCE USER HAS GENERATED TRACKS) -->
-  <section class="card stack" id="lib-card" hidden>
-    <div class="card-head">
-      <div><h2>Your Music &amp; Soundtrack Library</h2><p class="sub">Saved locally on this device · shared with Podcasts, Audiobooks &amp; Shows</p></div>
+  <!-- LOCAL TRACK LIBRARY (ALWAYS VISIBLE — CLICK ANY SONG TO OPEN ALL OPTIONS) -->
+  <section class="card stack" id="lib-card">
+    <div class="card-head" style="justify-content:space-between;flex-wrap:wrap">
+      <div>
+        <h2>Your Music Library <span class="lib-badge" id="lib-count">0 tracks</span></h2>
+        <p class="sub">Every track you generate is saved here automatically. Click any song to open, play, download in any format, remix, repaint, or split stems.</p>
+      </div>
     </div>
+    <p class="dim" id="lib-empty" style="font-size:13.5px;margin:0">No songs in your library yet — generate a track above and it will appear right here.</p>
     <ul class="lib-list" id="lib-list"></ul>
   </section>
 </div>

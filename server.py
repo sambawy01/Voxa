@@ -797,7 +797,7 @@ _analytics = None  # analytics.Analytics: Voxa's own cookie-free visitor counter
 _credits = None  # credits_store.CreditLedger: SQLite credit wallet
 _music = None  # music.MusicQueue: ACE-Step 1.5 XL job queue
 MAX_AGENT_BODY = 2_000_000  # a whole book's text fits
-MAX_MUSIC_BODY = 16 * 1024 * 1024  # allows uploaded audio clips for cover/repaint/complete
+MAX_MUSIC_BODY = 36 * 1024 * 1024  # allows full 48kHz WAV uploads for cover/repaint/complete/convert
 
 
 def get_credits():
@@ -1649,9 +1649,20 @@ class Handler(BaseHTTPRequestHandler):
             data, ctype = get_music().get_audio(key)
             if data is None:
                 return self._send(404, {'error': 'music audio not found or expired'})
+            qs = parse_qs(urlparse(self.path).query)
+            fmt = (qs.get('format') or [''])[0].strip().lower()
+            dl_flag = (qs.get('download') or [''])[0] in ('1', 'true', 'yes') or bool(fmt)
+            raw_name = (qs.get('name') or [f'voxa-music-{key[:12]}'])[0]
+            clean_name = re.sub(r'[^a-zA-Z0-9._-]+', '_', raw_name).strip('._') or f'voxa-music-{key[:12]}'
             ext = 'zip' if ctype == 'application/zip' else 'wav'
+            if fmt and ctype == 'audio/wav':
+                try:
+                    data, ctype, ext = music.transcode_audio(data, fmt)
+                except music.MusicError as e:
+                    return self._send(e.status, {'error': e.message})
+            disp = 'attachment' if dl_flag else 'inline'
             return self._send(200, data, ctype, {
-                'Content-Disposition': f'inline; filename="voxa-music-{key[:12]}.{ext}"',
+                'Content-Disposition': f'{disp}; filename="{clean_name}.{ext}"',
                 'Cache-Control': 'private, max-age=3600',
             })
         if p.startswith('/api/podcast/script/'):
@@ -1861,14 +1872,30 @@ class Handler(BaseHTTPRequestHandler):
         }, extra={'Set-Cookie': self._session_cookie_header(tok), 'Cache-Control': 'no-store'})
 
     def _music_post(self, p):
-        """Handle /api/music/* POST endpoints (compile, draft, analyze, submit)."""
+        """Handle /api/music/* POST endpoints (compile, draft, analyze, submit, convert)."""
         try:
             n = int(self.headers.get('Content-Length') or 0)
         except ValueError:
             return self._send(400, {'error': 'bad Content-Length'})
         if n > MAX_MUSIC_BODY:
             self.close_connection = True
-            return self._send(413, {'error': 'audio upload too large (max 16 MB)'})
+            return self._send(413, {'error': 'audio upload too large (max 36 MB)'})
+        if p == '/api/music/convert':
+            qs = parse_qs(urlparse(self.path).query)
+            fmt = (qs.get('format') or ['mp3'])[0].strip().lower()
+            raw_name = (qs.get('name') or ['voxa-track'])[0]
+            clean_name = re.sub(r'[^a-zA-Z0-9._-]+', '_', raw_name).strip('._') or 'voxa-track'
+            wav_bytes = self.rfile.read(n) if n > 0 else b''
+            if not wav_bytes:
+                return self._send(400, {'error': 'empty audio payload'})
+            try:
+                out, ctype, ext = music.transcode_audio(wav_bytes, fmt)
+            except music.MusicError as e:
+                return self._send(e.status, {'error': e.message})
+            return self._send(200, out, ctype, {
+                'Content-Disposition': f'attachment; filename="{clean_name}.{ext}"',
+                'Cache-Control': 'no-store',
+            })
         try:
             body = json.loads(self.rfile.read(n) or b'{}')
         except (ValueError, UnicodeDecodeError) as e:

@@ -811,3 +811,119 @@ class MusicQueue:
             'engine': f"{compiled['routing']['checkpoint']} (local preview)",
             'demo_fallback': True,
         }
+
+
+# --- Multi-format Audio Export (WAV 16/24-bit, MP3 320k/192k, FLAC, OGG, AIFF, M4A) ----------
+
+AUDIO_FORMATS = {
+    'wav':     ('audio/wav',  'wav',  'WAV · 16-bit 48 kHz Master'),
+    'wav24':   ('audio/wav',  'wav',  'WAV · 24-bit 48 kHz Mastering'),
+    'mp3':     ('audio/mpeg', 'mp3',  'MP3 · 320 kbps High Quality'),
+    'mp3_192': ('audio/mpeg', 'mp3',  'MP3 · 192 kbps Compact'),
+    'flac':    ('audio/flac', 'flac', 'FLAC · Lossless Studio'),
+    'ogg':     ('audio/ogg',  'ogg',  'OGG · Opus / Web Ready'),
+    'aiff':    ('audio/aiff', 'aiff', 'AIFF · Apple / Logic Pro'),
+    'm4a':     ('audio/mp4',  'm4a',  'M4A · AAC 256 kbps'),
+}
+
+
+def _read_wav_pcm(wav_bytes):
+    """Read WAV bytes via stdlib `wave` -> (pcm16_bytes, sr, channels)."""
+    with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+        ch = wf.getnchannels()
+        sw = wf.getsampwidth()
+        sr = wf.getframerate()
+        raw = wf.readframes(wf.getnframes())
+    if sw != 2:
+        raise MusicError('Only 16-bit WAV input is supported for fast conversion', 400)
+    return raw, sr, ch
+
+
+def _transcode_ffmpeg(wav_bytes, fmt):
+    import shutil
+    import subprocess
+    if not shutil.which('ffmpeg'):
+        return None
+    cmd_map = {
+        'wav24':   ['-c:a', 'pcm_s24le', '-f', 'wav'],
+        'mp3':     ['-c:a', 'libmp3lame', '-b:a', '320k', '-f', 'mp3'],
+        'mp3_192': ['-c:a', 'libmp3lame', '-b:a', '192k', '-f', 'mp3'],
+        'flac':    ['-c:a', 'flac', '-f', 'flac'],
+        'ogg':     ['-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg'],
+        'aiff':    ['-c:a', 'pcm_s16be', '-f', 'aiff'],
+        'm4a':     ['-c:a', 'aac', '-b:a', '256k', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4'],
+    }
+    args = cmd_map.get(fmt)
+    if not args:
+        return None
+    p = subprocess.run(
+        ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-i', 'pipe:0', *args, 'pipe:1'],
+        input=wav_bytes,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=45,
+    )
+    if p.returncode != 0 or not p.stdout:
+        return None
+    return p.stdout
+
+
+def transcode_audio(wav_bytes, fmt='wav'):
+    """Convert studio WAV bytes into the requested download format.
+
+    Uses `lameenc` (MP3) and `soundfile`/libsndfile (FLAC, OGG, WAV-24, AIFF) which are
+    pre-installed in production, with an automatic `ffmpeg` fallback when available.
+    Returns `(output_bytes, content_type, file_extension)`.
+    """
+    fmt = (fmt or 'wav').strip().lower()
+    if fmt not in AUDIO_FORMATS:
+        raise MusicError(f'Unsupported audio format: {fmt}', 400)
+    ctype, ext, _ = AUDIO_FORMATS[fmt]
+    if fmt == 'wav':
+        return wav_bytes, ctype, ext
+
+    # MP3 via lameenc (fast, zero-subprocess)
+    if fmt in ('mp3', 'mp3_192'):
+        bitrate = 320 if fmt == 'mp3' else 192
+        try:
+            import lameenc
+            raw, sr, ch = _read_wav_pcm(wav_bytes)
+            enc = lameenc.Encoder()
+            enc.set_bit_rate(bitrate)
+            enc.set_in_sample_rate(sr)
+            enc.set_channels(ch)
+            enc.set_quality(2)
+            out = bytes(enc.encode(raw)) + bytes(enc.flush())
+            return out, ctype, ext
+        except ImportError:
+            pass
+
+    # FLAC / OGG / WAV-24 / AIFF via soundfile (libsndfile1)
+    if fmt in ('flac', 'ogg', 'wav24', 'aiff'):
+        try:
+            import soundfile as sf
+            data, sr = sf.read(io.BytesIO(wav_bytes), dtype='float32')
+            buf = io.BytesIO()
+            if fmt == 'flac':
+                sf.write(buf, data, sr, format='FLAC', subtype='PCM_16')
+            elif fmt == 'wav24':
+                sf.write(buf, data, sr, format='WAV', subtype='PCM_24')
+            elif fmt == 'aiff':
+                sf.write(buf, data, sr, format='AIFF', subtype='PCM_16')
+            elif fmt == 'ogg':
+                try:
+                    sf.write(buf, data, sr, format='OGG', subtype='OPUS')
+                except Exception:
+                    buf = io.BytesIO()
+                    sf.write(buf, data, sr, format='OGG', subtype='VORBIS')
+            return buf.getvalue(), ctype, ext
+        except ImportError:
+            pass
+
+    # Universal ffmpeg fallback (also powers M4A/AAC when ffmpeg is installed)
+    out = _transcode_ffmpeg(wav_bytes, fmt)
+    if out is not None:
+        return out, ctype, ext
+
+    raise MusicError(f'Format {fmt.upper()} encoder is not available on this server; please choose WAV, MP3, FLAC, OGG, or AIFF.', 501)
+

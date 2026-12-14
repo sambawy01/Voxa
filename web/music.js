@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id);
 
 const state = {
   mode: 'text2music',
-  deck: 'repaint',
+  deck: 'export',
   soundtrackPreset: 'podcast_bed',
   currentTrack: null,
   region: { start: 0, end: 6 },
@@ -48,7 +48,17 @@ async function saveTrackToLibrary(track) {
   const db = await openLibDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction('tracks', 'readwrite');
-    tx.objectStore('tracks').put({ ...track, savedAt: Date.now() });
+    tx.objectStore('tracks').put({ ...track, savedAt: track.savedAt || Date.now() });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function deleteTrackFromLibrary(id) {
+  const db = await openLibDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('tracks', 'readwrite');
+    tx.objectStore('tracks').delete(id);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
@@ -139,25 +149,40 @@ function updateRegion(start, end) {
   drawWaveform();
 }
 
-function setActiveTrack(track) {
+function selectDeck(name) {
+  state.deck = name;
+  document.querySelectorAll('.deck-tabs button').forEach(b => b.classList.toggle('active', b.dataset.deck === name));
+  document.querySelectorAll('.deck-pane').forEach(p => { p.hidden = p.id !== 'deck-' + name; });
+}
+
+function setActiveTrack(track, opts = {}) {
   state.currentTrack = track;
   $('stage-card').hidden = false;
   state.waveformPeaks = track.peaks || Array.from({ length: 96 }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.28 + (track.seed || 1))));
   $('track-title').textContent = track.title || 'Untitled Track';
-  $('track-meta').textContent = `${track.bpm || '—'} BPM · ${track.keyscale || 'Auto'} · ${track.engine || 'ACE-Step 1.5 XL'} · Seed ${track.seed || '—'}`;
+  $('track-meta').textContent = `${track.bpm || '—'} BPM · ${track.keyscale || 'Auto'} · ${formatTime(track.duration)} · ${track.engine || 'ACE-Step 1.5 XL'}`;
   const audio = $('audio-el');
+  audio.pause();
   audio.src = track.audio_url;
+  $('play-btn').textContent = '▶ Play';
   $('time-readout').textContent = `0:00 / ${formatTime(track.duration)}`;
   updateRegion(0, Math.min(6, track.duration || 6));
   renderLrc(track.lrc || []);
   renderStems(track.stems || {}, track.stems_zip_url);
+  if (opts.deck) selectDeck(opts.deck);
+  if (opts.autoplay) {
+    audio.play().then(() => { $('play-btn').textContent = '⏸ Pause'; }).catch(() => {});
+  }
+  renderLibrary();
   $('stage-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderLrc(lrc) {
   const box = $('lrc-box');
   box.innerHTML = '';
-  lrc.forEach((row, idx) => {
+  const rows = (lrc || []).filter(r => r && r.text && r.text.trim());
+  box.hidden = rows.length === 0;
+  rows.forEach((row, idx) => {
     const div = document.createElement('div');
     div.className = 'lrc-line';
     div.dataset.idx = idx;
@@ -347,12 +372,11 @@ async function submitMusicJob(payload, statusEl) {
             localUrl = URL.createObjectURL(blob);
           }
         } catch {}
-        const tr = { id: job.id, title: job.title, ...job.result, audio_url: localUrl, blob };
+        const tr = { id: job.id, title: job.title, ...job.result, audio_url: localUrl, blob, savedAt: Date.now() };
         setBusy(false);
-        setActiveTrack(tr);
         await saveTrackToLibrary(tr);
-        renderLibrary();
-        statusEl.textContent = `✓ Done on ${job.checkpoint}!`;
+        setActiveTrack(tr, { deck: 'export' });
+        statusEl.textContent = `✓ Done on ${job.checkpoint}! Added to Your Music Library.`;
         return tr;
       }
       if (job.status === 'error') {
@@ -434,28 +458,153 @@ async function exportLyricVideo() {
   rec.stop();
 }
 
-async function renderLibrary() {
-  const items = await loadLibrary();
-  const card = $('lib-card');
-  const ul = $('lib-list');
-  ul.innerHTML = '';
-  if (!items.length) {
-    if (card) card.hidden = true;
+function safeSlug(title) {
+  return (title || 'voxa-track').replace(/[^a-z0-9-_]+/gi, '_').replace(/^_+|_+$/g, '') || 'voxa-track';
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function downloadTrackFormat(track, fmt, btnEl) {
+  if (!track) return;
+  const st = $('export-status');
+  const slug = safeSlug(track.title);
+  const extMap = { wav: 'wav', wav24: 'wav', mp3: 'mp3', mp3_192: 'mp3', flac: 'flac', ogg: 'ogg', aiff: 'aiff', m4a: 'm4a' };
+  const ext = extMap[fmt] || 'wav';
+  const suffix = fmt === 'wav24' ? '_24bit' : fmt === 'mp3_192' ? '_192k' : '';
+  const filename = `${slug}${suffix}.${ext}`;
+
+  // Instant local download for 16-bit WAV when Blob is already cached
+  if (fmt === 'wav' && track.blob) {
+    triggerBlobDownload(track.blob, filename);
+    if (st) st.textContent = `✓ Downloaded ${filename} (48 kHz Stereo WAV)`;
     return;
   }
-  if (card) card.hidden = false;
-  items.slice(0, 12).forEach(tr => {
+
+  if (btnEl) btnEl.disabled = true;
+  if (st) st.textContent = `Preparing ${fmt.toUpperCase()} download…`;
+  try {
+    let blob = null;
+    // 1) Fast server-side transcode if the job audio is still in server cache
+    if (track.id && !String(track.id).startsWith('demo-')) {
+      const r = await fetch(`/api/music/audio/${encodeURIComponent(track.id)}?format=${encodeURIComponent(fmt)}&name=${encodeURIComponent(slug)}&download=1`);
+      if (r.ok) blob = await r.blob();
+    }
+    // 2) Fallback: transcode directly from the permanent local IndexedDB Blob
+    if (!blob) {
+      let srcBlob = track.blob;
+      if (!srcBlob && track.audio_url) {
+        const ar = await fetch(track.audio_url);
+        if (ar.ok) srcBlob = await ar.blob();
+      }
+      if (!srcBlob) throw new Error('Audio data is unavailable for this track.');
+      if (fmt === 'wav') {
+        blob = srcBlob;
+      } else {
+        const cr = await fetch(`/api/music/convert?format=${encodeURIComponent(fmt)}&name=${encodeURIComponent(slug)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'audio/wav' },
+          body: srcBlob,
+        });
+        if (!cr.ok) {
+          const err = await cr.json().catch(() => ({}));
+          throw new Error(err.error || `Conversion to ${fmt.toUpperCase()} failed (${cr.status})`);
+        }
+        blob = await cr.blob();
+      }
+    }
+    triggerBlobDownload(blob, filename);
+    if (st) st.textContent = `✓ Downloaded ${filename} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`;
+  } catch (e) {
+    if (st) st.textContent = `Download error: ${e.message || e}`;
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+async function activeTrackSource() {
+  const tr = state.currentTrack;
+  if (!tr) return {};
+  const src = {};
+  if (tr.id && !String(tr.id).startsWith('demo-')) src.src_job_id = tr.id;
+  if (tr.blob) src.src_audio_b64 = await fileToBase64(tr.blob);
+  return src;
+}
+
+function openLibraryTrack(tr, opts = {}) {
+  const audio_url = tr.blob ? URL.createObjectURL(tr.blob) : tr.audio_url;
+  setActiveTrack({ ...tr, audio_url }, opts);
+}
+
+async function renderLibrary() {
+  const items = await loadLibrary();
+  const ul = $('lib-list');
+  const emptyEl = $('lib-empty');
+  const countEl = $('lib-count');
+  if (countEl) countEl.textContent = `${items.length} ${items.length === 1 ? 'track' : 'tracks'}`;
+  ul.innerHTML = '';
+  if (!items.length) {
+    if (emptyEl) emptyEl.hidden = false;
+    return;
+  }
+  if (emptyEl) emptyEl.hidden = true;
+  items.slice(0, 50).forEach(tr => {
+    const isOpen = state.currentTrack && state.currentTrack.id === tr.id;
     const li = document.createElement('li');
-    li.innerHTML = `<div><b>${tr.title || 'Track'}</b><div class="dim" style="font-size:12px">${tr.bpm || '—'} BPM · ${tr.keyscale || 'Auto'} · ${formatTime(tr.duration)}</div></div>`;
-    const btn = document.createElement('button');
-    btn.className = 'small';
-    btn.type = 'button';
-    btn.textContent = 'Load';
-    btn.addEventListener('click', () => {
-      const audio_url = tr.blob ? URL.createObjectURL(tr.blob) : tr.audio_url;
-      setActiveTrack({ ...tr, audio_url });
+    if (isOpen) li.className = 'active';
+    const when = tr.savedAt ? new Date(tr.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    const main = document.createElement('div');
+    main.className = 'lib-main';
+    main.innerHTML = `<div class="lib-title"><span>${tr.title || 'Untitled Track'}</span>${isOpen ? '<span class="lib-badge">Now Open</span>' : ''}${tr.voxaSoundtrack ? '<span class="lib-badge">★ Soundtrack</span>' : ''}</div><div class="dim" style="font-size:12px">${tr.bpm || '—'} BPM · ${tr.keyscale || 'Auto'} · ${formatTime(tr.duration)}${when ? ' · ' + when : ''}</div>`;
+
+    const actions = document.createElement('div');
+    actions.className = 'lib-actions';
+
+    const playBtn = document.createElement('button');
+    playBtn.className = 'small';
+    playBtn.type = 'button';
+    playBtn.textContent = '▶ Play';
+    playBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      openLibraryTrack(tr, { autoplay: true });
     });
-    li.appendChild(btn);
+
+    const dlBtn = document.createElement('button');
+    dlBtn.className = 'small';
+    dlBtn.type = 'button';
+    dlBtn.textContent = '⬇ Download';
+    dlBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      openLibraryTrack(tr, { deck: 'export' });
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'small';
+    delBtn.type = 'button';
+    delBtn.title = 'Remove from library';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', async e => {
+      e.stopPropagation();
+      await deleteTrackFromLibrary(tr.id);
+      if (state.currentTrack && state.currentTrack.id === tr.id) {
+        state.currentTrack = null;
+        $('audio-el').pause();
+        $('stage-card').hidden = true;
+      }
+      renderLibrary();
+    });
+
+    actions.append(playBtn, dlBtn, delBtn);
+    li.append(main, actions);
+    li.addEventListener('click', () => openLibraryTrack(tr));
     ul.appendChild(li);
   });
 }
@@ -672,45 +821,87 @@ async function init() {
     await submitMusicJob(payload, $('gen-status'));
   });
 
-  // Production Deck actions
+  // Production Deck actions (all operate on the currently opened/selected track, even from IndexedDB)
+  const deckStatus = () => $('deck-status') || $('gen-status');
+
+  $('tr-remix-strength').addEventListener('input', () => {
+    $('tr-remix-lock-val').textContent = $('tr-remix-strength').value;
+  });
+
+  $('tr-remix-run-btn').addEventListener('click', async () => {
+    if (!state.currentTrack) return;
+    const src = await activeTrackSource();
+    await submitMusicJob({
+      task_type: 'cover',
+      caption: $('tr-remix-caption').value.trim() || `modern studio remix of ${state.currentTrack.title || 'track'}`,
+      lyrics: $('tr-remix-lyrics').value,
+      audio_cover_strength: Number($('tr-remix-strength').value),
+      ...src,
+    }, deckStatus());
+  });
+
   $('rp-extend-btn').addEventListener('click', () => updateRegion(Math.max(0, (state.currentTrack?.duration || 10) - 3), -1));
   $('rp-start').addEventListener('change', () => updateRegion($('rp-start').value, $('rp-end').value));
   $('rp-end').addEventListener('change', () => updateRegion($('rp-start').value, $('rp-end').value));
 
-  $('rp-run-btn').addEventListener('click', () => submitMusicJob({
-    task_type: 'repaint',
-    caption: $('caption').value || state.currentTrack?.title || 'seamless repaint',
-    lyrics: $('rp-lyrics').value,
-    repainting_start: Number($('rp-start').value),
-    repainting_end: Number($('rp-end').value),
-    src_job_id: state.currentTrack && !state.currentTrack.id.startsWith('demo-') ? state.currentTrack.id : null,
-  }, $('gen-status')));
+  $('rp-run-btn').addEventListener('click', async () => {
+    if (!state.currentTrack) return;
+    const src = await activeTrackSource();
+    await submitMusicJob({
+      task_type: 'repaint',
+      caption: $('caption').value || state.currentTrack?.title || 'seamless repaint',
+      lyrics: $('rp-lyrics').value,
+      repainting_start: Number($('rp-start').value),
+      repainting_end: Number($('rp-end').value),
+      ...src,
+    }, deckStatus());
+  });
 
-  $('lego-run-btn').addEventListener('click', () => submitMusicJob({
-    task_type: 'lego',
-    track_name: $('lego-track').value,
-    caption: $('lego-caption').value || `expressive ${$('lego-track').value} overdub`,
-    repainting_start: Number($('rp-start').value),
-    repainting_end: Number($('rp-end').value),
-    src_job_id: state.currentTrack && !state.currentTrack.id.startsWith('demo-') ? state.currentTrack.id : null,
-  }, $('gen-status')));
+  $('lego-run-btn').addEventListener('click', async () => {
+    if (!state.currentTrack) return;
+    const src = await activeTrackSource();
+    await submitMusicJob({
+      task_type: 'lego',
+      track_name: $('lego-track').value,
+      caption: $('lego-caption').value || `expressive ${$('lego-track').value} overdub`,
+      repainting_start: Number($('rp-start').value),
+      repainting_end: Number($('rp-end').value),
+      ...src,
+    }, deckStatus());
+  });
 
-  $('extract-one-btn').addEventListener('click', () => submitMusicJob({
-    task_type: 'extract',
-    track_name: $('extract-track').value,
-    src_job_id: state.currentTrack && !state.currentTrack.id.startsWith('demo-') ? state.currentTrack.id : null,
-  }, $('gen-status')));
+  $('extract-one-btn').addEventListener('click', async () => {
+    if (!state.currentTrack) return;
+    const src = await activeTrackSource();
+    await submitMusicJob({
+      task_type: 'extract',
+      track_name: $('extract-track').value,
+      ...src,
+    }, deckStatus());
+  });
 
-  $('extract-pack-btn').addEventListener('click', () => submitMusicJob({
-    task_type: 'extract_pack',
-    src_job_id: state.currentTrack && !state.currentTrack.id.startsWith('demo-') ? state.currentTrack.id : null,
-  }, $('gen-status')));
+  $('extract-pack-btn').addEventListener('click', async () => {
+    if (!state.currentTrack) return;
+    const src = await activeTrackSource();
+    await submitMusicJob({
+      task_type: 'extract_pack',
+      ...src,
+    }, deckStatus());
+  });
 
   // Audio playback + waveform drag
   const audio = $('audio-el');
   $('play-btn').addEventListener('click', () => {
-    if (audio.paused) { audio.play(); $('play-btn').textContent = '⏸ Pause'; }
-    else { audio.pause(); $('play-btn').textContent = '▶ Play'; }
+    if (audio.paused) {
+      audio.play().then(() => { $('play-btn').textContent = '⏸ Pause'; }).catch(() => {});
+    } else {
+      audio.pause();
+      $('play-btn').textContent = '▶ Play';
+    }
+  });
+  $('quick-dl-btn').addEventListener('click', () => {
+    selectDeck('export');
+    $('dl-format-grid').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
   audio.addEventListener('timeupdate', () => {
     $('time-readout').textContent = `${formatTime(audio.currentTime)} / ${formatTime(state.currentTrack?.duration || audio.duration || 0)}`;
@@ -741,25 +932,22 @@ async function init() {
 
   $('duck-btn').addEventListener('click', toggleSpeechDucking);
   $('video-btn').addEventListener('click', exportLyricVideo);
-  $('dl-wav-btn').addEventListener('click', () => {
-    if (!state.currentTrack) return;
-    const a = document.createElement('a');
-    a.href = state.currentTrack.audio_url;
-    a.download = `${(state.currentTrack.title || 'voxa-music').replace(/[^a-z0-9-_]+/gi, '_')}.wav`;
-    a.click();
+
+  // All-format Download buttons (WAV 16/24-bit, MP3 320k/192k, FLAC, OGG, AIFF)
+  document.querySelectorAll('[data-dl-fmt]').forEach(btn => {
+    btn.addEventListener('click', () => downloadTrackFormat(state.currentTrack, btn.dataset.dlFmt, btn));
   });
+
   $('dl-lrc-btn').addEventListener('click', () => {
     if (!state.currentTrack) return;
     const blob = new Blob([lrcToText(state.currentTrack.lrc)], { type: 'text/plain;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${(state.currentTrack.title || 'voxa-music').replace(/[^a-z0-9-_]+/gi, '_')}.lrc`;
-    a.click();
+    triggerBlobDownload(blob, `${safeSlug(state.currentTrack.title)}.lrc`);
+    $('export-status').textContent = `✓ Downloaded ${safeSlug(state.currentTrack.title)}.lrc`;
   });
   $('send-voxa-btn').addEventListener('click', async () => {
     if (!state.currentTrack) return;
     await saveTrackToLibrary({ ...state.currentTrack, voxaSoundtrack: true });
-    $('export-status').textContent = 'Saved to Voxa Soundtrack Library! Ready to attach in Podcasts, Audiobooks & Shows.';
+    $('export-status').textContent = '★ Pinned to Voxa Soundtrack Library! Ready to attach in Podcasts, Audiobooks & Shows.';
     renderLibrary();
   });
 

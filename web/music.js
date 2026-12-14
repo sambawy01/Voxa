@@ -704,10 +704,32 @@ async function init() {
     });
   });
 
+  const syncInstrumentalUI = () => {
+    const inst = $('instrumental').checked;
+    $('lyrics-wrap').hidden = inst;
+    if ($('vocal-preset-wrap')) $('vocal-preset-wrap').style.opacity = inst ? '0.45' : '1';
+    if ($('vocal-lang-wrap')) $('vocal-lang-wrap').style.opacity = inst ? '0.45' : '1';
+  };
   $('instrumental').addEventListener('change', () => {
-    $('lyrics-wrap').hidden = $('instrumental').checked;
+    syncInstrumentalUI();
     refreshPreflight();
   });
+
+  // 1-tap Duration pills (30s / 60s / 90s / 2m / 3m)
+  const syncDurPills = () => {
+    const cur = String(Number($('duration').value) || 90);
+    document.querySelectorAll('#dur-pills .dur-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.dur === cur);
+    });
+  };
+  document.querySelectorAll('#dur-pills .dur-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('duration').value = btn.dataset.dur;
+      syncDurPills();
+      refreshPreflight();
+    });
+  });
+  $('duration').addEventListener('input', syncDurPills);
 
   // 0-credit Draft Lyrics (reads directly from the main prompt box, preserves user's prompt)
   $('draft-btn').addEventListener('click', async () => {
@@ -734,13 +756,16 @@ async function init() {
       }
       if (bp.lyrics) {
         $('instrumental').checked = false;
-        $('lyrics-wrap').hidden = false;
+        syncInstrumentalUI();
         $('lyrics').value = bp.lyrics;
         $('lyrics').focus();
       }
+      if (bp.title && $('song-title') && !$('song-title').value.trim()) {
+        $('song-title').value = bp.title;
+      }
       if (bp.bpm && !$('bpm').value) $('bpm').value = bp.bpm;
       if (bp.keyscale && !$('keyscale').value) $('keyscale').value = bp.keyscale;
-      if (bp.duration && !$('duration').value) $('duration').value = bp.duration;
+      if (bp.duration && !$('duration').value) { $('duration').value = bp.duration; syncDurPills(); }
       $('gen-status').textContent = bp.lyrics
         ? `✓ Lyrics drafted${bp.title ? ' — "' + bp.title + '"' : ''}! Edit anything, then click Generate.`
         : 'Could not generate lyrics — try adding a bit more detail to your prompt.';
@@ -822,6 +847,7 @@ async function init() {
     if (mode === 'text2music') {
       Object.assign(payload, {
         caption: $('caption').value,
+        title: $('song-title') ? $('song-title').value.trim() : '',
         lyrics: $('lyrics').value,
         instrumental: $('instrumental').checked,
         vocal_language: $('vocal-lang').value,
@@ -848,6 +874,7 @@ async function init() {
         caption: $('cover-caption').value || 'modern studio remix',
         lyrics: $('cover-lyrics').value,
         audio_cover_strength: Number($('cover-strength').value),
+        base_title: state.currentTrack?.title || '',
         src_audio_b64: await fileToBase64($('cover-file').files[0]),
         src_job_id: state.currentTrack && !state.currentTrack.id.startsWith('demo-') ? state.currentTrack.id : null,
       });
@@ -856,11 +883,23 @@ async function init() {
       Object.assign(payload, {
         caption: $('complete-caption').value || 'warm live studio band accompaniment',
         complete_tracks: insts,
+        base_title: state.currentTrack?.title || '',
         src_audio_b64: (await fileToBase64($('complete-file').files[0])) || state.recordedB64,
         src_job_id: state.currentTrack && !state.currentTrack.id.startsWith('demo-') ? state.currentTrack.id : null,
       });
     }
     await submitMusicJob(payload, $('gen-status'));
+  });
+
+  // Rename currently opened track in Library
+  $('rename-track-btn').addEventListener('click', async () => {
+    if (!state.currentTrack) return;
+    const next = prompt('Rename track:', state.currentTrack.title || '');
+    if (!next || !next.trim()) return;
+    state.currentTrack.title = next.trim().slice(0, 80);
+    $('track-title').textContent = state.currentTrack.title;
+    await saveTrackToLibrary(state.currentTrack);
+    renderLibrary();
   });
 
   // Production Deck actions (all operate on the currently opened/selected track, even from IndexedDB)
@@ -875,6 +914,7 @@ async function init() {
     const src = await activeTrackSource();
     await submitMusicJob({
       task_type: 'cover',
+      base_title: state.currentTrack.title || '',
       caption: $('tr-remix-caption').value.trim() || `modern studio remix of ${state.currentTrack.title || 'track'}`,
       lyrics: $('tr-remix-lyrics').value,
       audio_cover_strength: Number($('tr-remix-strength').value),
@@ -891,6 +931,7 @@ async function init() {
     const src = await activeTrackSource();
     await submitMusicJob({
       task_type: 'repaint',
+      base_title: state.currentTrack.title || '',
       caption: $('caption').value || state.currentTrack?.title || 'seamless repaint',
       lyrics: $('rp-lyrics').value,
       repainting_start: Number($('rp-start').value),
@@ -904,6 +945,7 @@ async function init() {
     const src = await activeTrackSource();
     await submitMusicJob({
       task_type: 'lego',
+      base_title: state.currentTrack.title || '',
       track_name: $('lego-track').value,
       caption: $('lego-caption').value || `expressive ${$('lego-track').value} overdub`,
       repainting_start: Number($('rp-start').value),
@@ -917,6 +959,7 @@ async function init() {
     const src = await activeTrackSource();
     await submitMusicJob({
       task_type: 'extract',
+      base_title: state.currentTrack.title || '',
       track_name: $('extract-track').value,
       ...src,
     }, deckStatus());
@@ -927,6 +970,7 @@ async function init() {
     const src = await activeTrackSource();
     await submitMusicJob({
       task_type: 'extract_pack',
+      base_title: state.currentTrack.title || '',
       ...src,
     }, deckStatus());
   });

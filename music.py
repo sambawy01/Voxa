@@ -307,7 +307,11 @@ def compile_song_request(raw):
     return {
         'task_type': task,
         'ace_task_type': 'text2music' if task == 'soundtrack' else ('extract' if task == 'extract_pack' else task),
-        'title': str(raw.get('title') or '').strip()[:80] or _auto_title(caption, task, preset),
+        'title': str(raw.get('title') or '').strip()[:80] or _auto_title(
+            caption, task, preset,
+            track_name=track_name,
+            base_title=str(raw.get('base_title') or '').strip()[:60],
+        ),
         'caption': caption,
         'lyrics': lyrics,
         'instrumental': instrumental,
@@ -339,13 +343,57 @@ def compile_song_request(raw):
     }
 
 
-def _auto_title(caption, task, preset):
+_TITLE_ADJS = {
+    'electronic': ('Midnight', 'Neon', 'Velvet', 'Electric', 'Deep', 'Solar', 'Afterhours', 'Crystal', 'Pulse', 'Mirage', 'Lunar', 'Static'),
+    'arabic':     ('Cairo', 'Nile', 'Sahara', 'Amber', 'Golden', 'Layali', 'Desert', 'Oasis', 'Crescent', 'Silk', 'Saffron', 'Sands'),
+    'chill':      ('Rainy', 'Warm', 'Dusty', 'Soft', 'Paper', 'Quiet', 'Sunday', 'Cloud', 'Faded', 'Gentle', 'Misty', 'Slow'),
+    'soul':       ('Velvet', 'Golden', 'Crimson', 'Honey', 'Silk', 'Silver', 'Warm', 'Satin', 'Indigo', 'Copper', 'Amber', 'Dusk'),
+    'default':    ('Midnight', 'Golden', 'Velvet', 'Electric', 'Amber', 'Silver', 'Crimson', 'Solar', 'Indigo', 'Lunar', 'Wild', 'Open'),
+}
+_TITLE_NOUNS = {
+    'electronic': ('Horizon', 'Pulse', 'Drift', 'Echo', 'Mirage', 'Wave', 'Skyline', 'Frequency', 'Glow', 'Current', 'Bloom', 'Motion'),
+    'arabic':     ('Nights', 'Mirage', 'Breeze', 'Echoes', 'Lanterns', 'Horizons', 'Dreams', 'Rhythm', 'Starlight', 'Waves', 'Dunes', 'Moon'),
+    'chill':      ('Window', 'Coffee', 'Tape', 'Reverie', 'Breeze', 'Shadows', 'Vinyl', 'Lantern', 'Harbor', 'Drift', 'Daydream', 'Haze'),
+    'soul':       ('Heartbeat', 'Ember', 'Serenade', 'Afterglow', 'Whisper', 'Tide', 'Flame', 'Memory', 'Harmony', 'Grace', 'Eclipse', 'Sun'),
+    'default':    ('Horizon', 'Echoes', 'Drift', 'Afterglow', 'Pulse', 'Skyline', 'Mirage', 'Glow', 'Tide', 'Spark', 'Bloom', 'Shadow'),
+}
+
+
+def _auto_title(caption, task, preset, track_name=None, base_title=''):
+    """Generate a unique, memorable song title so multiple takes are easy to tell apart."""
+    import random
+    low = (caption or '').lower()
+    if any(k in low for k in ('arabic', 'cairo', 'egypt', 'masry', 'oud', 'maqam', 'tarab', 'nile', 'desert')):
+        bank = 'arabic'
+    elif any(k in low for k in ('house', 'afro', 'techno', 'edm', 'synth', '909', 'club', 'dj', 'electronic', 'bass')):
+        bank = 'electronic'
+    elif any(k in low for k in ('lofi', 'lo-fi', 'chill', 'study', 'rain', 'vinyl', 'ambient', 'sleep')):
+        bank = 'chill'
+    elif any(k in low for k in ('soul', 'r&b', 'rnb', 'rhodes', 'jazz', 'ballad', 'acoustic', 'indie')):
+        bank = 'soul'
+    else:
+        bank = 'default'
+
+    adj = random.choice(_TITLE_ADJS[bank])
+    noun = random.choice(_TITLE_NOUNS[bank])
+    unique_name = f'{adj} {noun}'
+
+    if base_title:
+        clean_base = re.sub(r'\s*\([^)]*\)\s*$', '', base_title).strip() or base_title
+        if task == 'cover':
+            return f'{clean_base} ({unique_name} Remix)'
+        if task == 'repaint':
+            return f'{clean_base} (Repaint · {noun})'
+        if task == 'lego' and track_name:
+            return f'{clean_base} (+{track_name.capitalize()})'
+        if task == 'extract' and track_name:
+            return f'{clean_base} ({track_name.capitalize()} Stem)'
+        if task == 'extract_pack':
+            return f'{clean_base} (6-Stem Pack)'
+
     if preset:
-        return preset['label']
-    words = re.findall(r"[A-Za-z0-9']+", caption)[:4]
-    if words:
-        return ' '.join(w.capitalize() for w in words)
-    return f'Voxa {task.capitalize()} Track'
+        return f'{preset["label"]} · {unique_name}'
+    return unique_name
 
 
 # --- Zero-Credit AI Blueprint Draft & Track Analyzer ----------------------------------------

@@ -48,6 +48,7 @@ import agentapi
 import analytics
 import billing
 import credits_store
+import dpr100_audit
 import dpr100_store
 import episodes
 import music
@@ -2023,6 +2024,64 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(204, b'')
         if p.startswith('/api/auth/'):
             return self._local_auth(p)
+        if p == '/api/benchmark/audit':
+            raw_len = int(self.headers.get('Content-Length') or 0)
+            if raw_len <= 0 or raw_len > MAX_MUSIC_BODY:
+                raise BadRequest('Upload must be between 1 byte and 36 MB')
+            raw_body = self.rfile.read(raw_len)
+            try:
+                body = json.loads(raw_body.decode('utf-8'))
+            except Exception:
+                raise BadRequest('Expected JSON payload with base64 audio files')
+            items = body.get('files') or []
+            if not isinstance(items, list) or not items:
+                raise BadRequest('Provide at least one audio file or .zip stems pack')
+            files_map = {}
+            for idx, item in enumerate(items[:8]):
+                fname = str(item.get('name') or f'track_{idx + 1}.wav')
+                b64 = item.get('data_b64') or ''
+                if ',' in b64:
+                    b64 = b64.split(',', 1)[1]
+                try:
+                    files_map[fname] = base64.b64decode(b64)
+                except Exception:
+                    raise BadRequest(f'Invalid base64 audio for {fname}')
+            tbpm = body.get('target_bpm')
+            tbpm_f = float(tbpm) if tbpm not in (None, '') else None
+            tkey = str(body.get('target_key') or '').strip() or None
+            try:
+                report = dpr100_audit.audit_audio_payload(files_map, target_bpm=tbpm_f, target_key=tkey)
+            except ValueError as e:
+                raise BadRequest(str(e))
+            submitted_live = False
+            if body.get('submit_live', True):
+                known = str(body.get('model_id') or '').strip()
+                mid = known if (known and known != 'auto') else f"detected:{report['fingerprint']['top_model_id']}"
+                try:
+                    d = report['diagnostics']
+                    get_dpr100().record({
+                        'source': 'web_audit',
+                        'model_id': mid.replace(':', '_'),
+                        'genre_id': str(body.get('genre_id') or report['mode']),
+                        'cond_score': report['dpr100_score'],
+                        'kagn_score': report['dpr100_key_agnostic'],
+                        'grade': report['grade'],
+                        'bpm': d.get('measured_bpm'),
+                        'target_bpm': tbpm_f,
+                        'allan_bpm': d.get('allan_dev_bpm'),
+                        'keyscale': d.get('detected_key'),
+                        'target_key': tkey,
+                        'true_peak_dbtp': d.get('true_peak_dbtp'),
+                        'lufs': d.get('integrated_lufs'),
+                        'sub_corr': d.get('sub_stereo_corr'),
+                        'native_multitrack': report['native_multitrack'],
+                        'clipped': d.get('clipped', False),
+                    })
+                    submitted_live = True
+                except Exception:
+                    log.debug('Failed to record web_audit telemetry', exc_info=True)
+            report['submitted_live'] = submitted_live
+            return self._send(200, report)
         if p == '/api/benchmark/submit':
             body = self._small_json()
             try:

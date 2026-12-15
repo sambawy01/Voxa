@@ -62,6 +62,27 @@ table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
 .pillar h3{margin:4px 0 6px;font-size:15px}
 .pillar p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.5}
 .win-cell{color:#6ee7b7;font-weight:700}
+.auditor-card{margin:18px 0 26px;padding:22px;border-radius:18px;border:1.5px solid rgba(167,139,250,.45);background:linear-gradient(160deg,rgba(94,23,235,.15),rgba(10,11,22,.92) 55%);box-shadow:0 12px 44px rgba(0,0,0,.35)}
+.dropzone{border:2px dashed rgba(167,139,250,.45);border-radius:14px;padding:24px 18px;text-align:center;cursor:pointer;background:rgba(255,255,255,.025);transition:border-color .15s,background .15s}
+.dropzone:hover,.dropzone.drag{border-color:#22d3ee;background:rgba(34,211,238,.07)}
+.dropzone b{display:block;font-size:16px;color:#fff;margin-bottom:4px}
+.dropzone span{font-size:13px;color:var(--dim)}
+.audit-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px;align-items:end}
+.audit-controls label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dim);font-weight:600}
+.audit-controls input,.audit-controls select{padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font-size:13.5px}
+.audit-run-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.audit-run-row button.primary{padding:11px 22px;border-radius:11px;font-size:14.5px;font-weight:800;border:0;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#22d3ee);color:#090a16}
+.audit-run-row button.primary:disabled{opacity:.5;cursor:not-allowed}
+.audit-res{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px}
+@media(max-width:860px){.audit-res{grid-template-columns:1fr}}
+.fp-bar-row{display:grid;grid-template-columns:175px 1fr 48px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
+.fp-track{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.fp-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#22d3ee)}
+.diag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.diag-item{padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.diag-item small{display:block;font-size:11px;color:var(--dim)}
+.diag-item b{font-size:14px;font-variant-numeric:tabular-nums}
+.clue-list{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink-2);line-height:1.55}
 </style></head>
 <body data-page="benchmark" data-mode="{{MODE}}">
 <header class="topbar"><div class="topbar-in">
@@ -85,6 +106,52 @@ table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
       <div class="stat-box"><b>0 / 72 Grade A</b><span>No model outputs native stems yet</span></div>
       <div class="stat-box"><b>MIT Open Source</b><span>Engine, prompts &amp; all 72 scorecards</span></div>
     </div>
+  </section>
+
+  <section class="auditor-card" id="auditor">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+      <div>
+        <span class="tag open" style="margin-bottom:6px">Live Interactive DPR-100 Auditor + Model Fingerprinter</span>
+        <h2 style="margin:0;font-size:21px">Test Any Song, Recording, or Stems Pack</h2>
+        <p style="margin:4px 0 0;font-size:13.5px;color:var(--dim)">Upload a single stereo track (<code>.mp3</code>, <code>.wav</code>, <code>.m4a</code>, <code>.flac</code>, <code>.ogg</code>) or multiple stems / a <code>.zip</code> stems pack to run the full 5-pillar DPR-100 audit and detect which AI model (or DAW studio) produced it.</p>
+      </div>
+    </div>
+    <div class="dropzone" id="audit-dropzone" tabindex="0" role="button" aria-label="Upload audio track or stems pack">
+      <input id="audit-files" type="file" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.zip" hidden>
+      <b id="audit-drop-title">Drop a generated song, recording, multiple stems, or .zip stems pack here</b>
+      <span id="audit-drop-sub">Click to browse · Single track = stereo audit (max 87) · 2+ stems or .zip = Native Multitrack audit (up to 100 / A+)</span>
+    </div>
+    <div class="audit-controls">
+      <label>Target BPM (optional)
+        <input id="audit-bpm" type="number" min="40" max="240" step="0.5" placeholder="Auto-detect (e.g. 124)">
+      </label>
+      <label>Target Key (optional)
+        <input id="audit-key" type="text" placeholder="Auto-detect (e.g. F minor)">
+      </label>
+      <label>Source Model (optional)
+        <select id="audit-model">
+          <option value="auto">Unknown — Detect Model Fingerprint</option>
+          <option value="elevenlabs_v25">ElevenLabs music_v2_5</option>
+          <option value="ace_xl">ACE-Step 1.5 XL-Turbo</option>
+          <option value="suno_v45">Suno v4.5 / v5</option>
+          <option value="udio_v15">Udio v1.5</option>
+          <option value="lyria_35">Google Lyria 3.5</option>
+          <option value="yue2_3b">YuE2-3B</option>
+          <option value="daw_studio">Human / DAW Studio</option>
+        </select>
+      </label>
+    </div>
+    <div class="audit-run-row">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer">
+        <input id="audit-submit-live" type="checkbox" checked>
+        Contribute anonymized score to Live Telemetry Leaderboard
+      </label>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span id="audit-status" style="font-size:13px;color:var(--dim)" role="status"></span>
+        <button id="audit-run-btn" class="primary" type="button" disabled>Run DPR-100 Audit →</button>
+      </div>
+    </div>
+    <div class="audit-res" id="audit-res" hidden></div>
   </section>
 
   <section class="verdict-grid">

@@ -16,7 +16,7 @@ import sqlite3
 import threading
 import time
 
-ALLOWED_SOURCES = {'web_music', 'voxa_forge', 'cli', 'api'}
+ALLOWED_SOURCES = {'web_music', 'web_audit', 'voxa_forge', 'cli', 'api'}
 MODEL_ID_RE = re.compile(r'^[a-zA-Z0-9._-]{1,64}$')
 GENRE_ID_RE = re.compile(r'^[a-zA-Z0-9._-]{1,64}$')
 

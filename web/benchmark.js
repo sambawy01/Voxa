@@ -141,6 +141,214 @@ function renderRows() {
 }
 
 const REMOTE_LEADERBOARD_URL = 'https://raw.githubusercontent.com/sambawy01/dpr-100/main/leaderboard.json';
+let SELECTED_FILES = [];
+
+function encodeWav16Stereo(audioBuffer, maxSeconds = 90) {
+  const sr = audioBuffer.sampleRate;
+  const maxFrames = Math.min(audioBuffer.length, Math.floor(sr * maxSeconds));
+  const ch0 = audioBuffer.getChannelData(0);
+  const ch1 = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : ch0;
+  const dataBytes = maxFrames * 2 * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 2, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * 4, true);
+  view.setUint16(32, 4, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataBytes, true);
+  let off = 44;
+  for (let i = 0; i < maxFrames; i++) {
+    const l = Math.max(-1, Math.min(1, ch0[i]));
+    const r = Math.max(-1, Math.min(1, ch1[i]));
+    view.setInt16(off, l < 0 ? l * 0x8000 : l * 0x7fff, true);
+    view.setInt16(off + 2, r < 0 ? r * 0x8000 : r * 0x7fff, true);
+    off += 4;
+  }
+  return new Uint8Array(buf);
+}
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function prepareUploadFile(file) {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.zip') || (lower.endsWith('.wav') && file.size < 16 * 1024 * 1024)) {
+    const ab = await file.arrayBuffer();
+    return { name: file.name, data_b64: bytesToBase64(new Uint8Array(ab)) };
+  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  try {
+    const ab = await file.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(ab.slice(0));
+    const wavBytes = encodeWav16Stereo(decoded, 90);
+    const base = file.name.replace(/\.[^.]+$/, '') + '.wav';
+    return { name: base, data_b64: bytesToBase64(wavBytes) };
+  } finally {
+    ctx.close().catch(() => {});
+  }
+}
+
+function renderAuditResult(rep) {
+  const host = document.getElementById('audit-res');
+  const p = rep.pillars;
+  const d = rep.diagnostics;
+  const fp = rep.fingerprint;
+  const clipStyle = d.clipped ? 'color:#fca5a5' : 'color:#6ee7b7';
+  const modeBadge = rep.native_multitrack
+    ? `<span class="tag win">Native Multi-Stem Pack (${rep.stem_count} stems)</span>`
+    : `<span class="tag info">Single Stereo Track (${rep.duration_sec}s)</span>`;
+
+  const pillarRow = (label, val, max) => `
+    <div class="fp-bar-row">
+      <span>${label}</span>
+      <div class="fp-track"><div class="fp-fill" style="width:${Math.min(100, (100 * val) / max)}%"></div></div>
+      <strong style="text-align:right">${val.toFixed(1)}/${max}</strong>
+    </div>`;
+
+  const fpRows = fp.candidates
+    .map(
+      (c, i) => `
+      <div class="fp-bar-row">
+        <span style="${i === 0 ? 'color:#fff;font-weight:700' : 'color:var(--dim)'}">${c.label}</span>
+        <div class="fp-track"><div class="fp-fill" style="width:${c.confidence_pct}%;${i === 0 ? 'background:linear-gradient(90deg,#34d399,#22d3ee)' : 'opacity:.55'}"></div></div>
+        <strong style="text-align:right">${c.confidence_pct.toFixed(0)}%</strong>
+      </div>`,
+    )
+    .join('');
+
+  host.innerHTML = `
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <span class="score-pill ${pillClass(rep.dpr100_score)}" style="font-size:20px;padding:6px 14px">${rep.dpr100_score.toFixed(1)} / 100 · Grade ${rep.grade}</span>
+        ${modeBadge}
+      </div>
+      <div style="font-size:12.5px;color:var(--dim);margin-bottom:10px">
+        Key-Agnostic DAW Score: <strong style="color:#fff">${rep.dpr100_key_agnostic.toFixed(1)}</strong>
+        ${rep.submitted_live ? ' · <span style="color:#6ee7b7">✓ Captured in Live Telemetry</span>' : ''}
+      </div>
+      ${pillarRow('P₁ Rhythmic Stability', p.p1_rhythm, 22)}
+      ${pillarRow('P₂ Tonal Engineering', p.p2_tonal, 23)}
+      ${pillarRow('P₃ Structural Loop', p.p3_structure, 20)}
+      ${pillarRow('P₄ Stems & Warp', p.p4_multitrack, 18)}
+      ${pillarRow('P₅ Broadcast Master', p.p5_mastering, 17)}
+      <div class="diag-grid">
+        <div class="diag-item"><small>Measured BPM</small><b>${d.measured_bpm} BPM</b></div>
+        <div class="diag-item"><small>Allan Tempo Drift</small><b>${d.allan_dev_bpm} BPM</b></div>
+        <div class="diag-item"><small>Detected Key</small><b>${d.detected_key}</b></div>
+        <div class="diag-item"><small>Diatonic Purity</small><b>${d.diatonic_purity_pct}%</b></div>
+        <div class="diag-item"><small>True-Peak</small><b style="${clipStyle}">${d.true_peak_dbtp > 0 ? '+' : ''}${d.true_peak_dbtp} dBTP</b></div>
+        <div class="diag-item"><small>Loudness</small><b>${d.integrated_lufs} LUFS</b></div>
+        <div class="diag-item"><small>HF Bandwidth</small><b>${Math.round(d.hf_cutoff_hz).toLocaleString()} Hz</b></div>
+        <div class="diag-item"><small>Sub-Bass Mono</small><b>${d.sub_stereo_corr}</b></div>
+      </div>
+    </div>
+    <div style="padding:16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)">
+      <span class="tag win" style="margin-bottom:6px">Acoustic Model Fingerprint</span>
+      <h3 style="margin:0 0 4px;font-size:17px">Most Likely Source: <span class="grad-text">${fp.top_label}</span> (${fp.top_confidence_pct.toFixed(0)}%)</h3>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--dim)">Calibrated Gaussian log-likelihood match against VOXA's 72-song v2.3 metrology dataset.</p>
+      ${fpRows}
+      <ul class="clue-list">${fp.clues.map((cl) => `<li>${cl}</li>`).join('')}</ul>
+    </div>
+  `;
+  host.hidden = false;
+}
+
+function setupAuditor() {
+  const dz = document.getElementById('audit-dropzone');
+  const input = document.getElementById('audit-files');
+  const title = document.getElementById('audit-drop-title');
+  const sub = document.getElementById('audit-drop-sub');
+  const btn = document.getElementById('audit-run-btn');
+  const status = document.getElementById('audit-status');
+  if (!dz || !input || !btn) return;
+
+  const setFiles = (list) => {
+    SELECTED_FILES = Array.from(list || []).slice(0, 8);
+    if (!SELECTED_FILES.length) {
+      btn.disabled = true;
+      return;
+    }
+    const isZip = SELECTED_FILES.some((f) => f.name.toLowerCase().endsWith('.zip'));
+    if (isZip) {
+      title.textContent = `📦 ${SELECTED_FILES[0].name} (Stems Pack ZIP)`;
+    } else if (SELECTED_FILES.length > 1) {
+      title.textContent = `🎛 ${SELECTED_FILES.length} Stems Selected (${SELECTED_FILES.map((f) => f.name).slice(0, 3).join(', ')}${SELECTED_FILES.length > 3 ? '…' : ''})`;
+    } else {
+      title.textContent = `🎵 ${SELECTED_FILES[0].name} (${(SELECTED_FILES[0].size / 1048576).toFixed(1)} MB)`;
+    }
+    sub.textContent = 'Ready to audit — click "Run DPR-100 Audit" below';
+    btn.disabled = false;
+  };
+
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      input.click();
+    }
+  });
+  input.addEventListener('change', () => setFiles(input.files));
+  dz.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dz.classList.add('drag');
+  });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.classList.remove('drag');
+    setFiles(e.dataTransfer.files);
+  });
+
+  btn.addEventListener('click', async () => {
+    if (!SELECTED_FILES.length) return;
+    btn.disabled = true;
+    status.textContent = 'Decoding audio & running 5-pillar DPR-100 metrology…';
+    try {
+      const prepared = [];
+      for (const f of SELECTED_FILES) {
+        prepared.push(await prepareUploadFile(f));
+      }
+      const res = await fetch('/api/benchmark/audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          files: prepared,
+          target_bpm: document.getElementById('audit-bpm').value || null,
+          target_key: document.getElementById('audit-key').value || null,
+          model_id: document.getElementById('audit-model').value || 'auto',
+          submit_live: document.getElementById('audit-submit-live').checked,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      renderAuditResult(data);
+      status.textContent = `Done · DPR-100 ${data.dpr100_score.toFixed(1)} (${data.grade}) · Likely ${data.fingerprint.top_label}`;
+      if (data.submitted_live) loadLiveTelemetry();
+    } catch (err) {
+      status.textContent = `Audit failed: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
 
 async function loadLiveTelemetry() {
   const pill = document.getElementById('live-count-pill');
@@ -196,6 +404,7 @@ async function init() {
   renderSamples();
   renderRows();
   loadLiveTelemetry();
+  setupAuditor();
   const refBtn = document.getElementById('live-refresh');
   if (refBtn) refBtn.addEventListener('click', loadLiveTelemetry);
 

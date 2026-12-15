@@ -103,6 +103,100 @@ const STARTER_PROMPTS = {
 };
 
 // --- Waveform Canvas & Region Selection -----------------------------------------------------
+function peaksFromPcmBuffer(samples, numBars = 220) {
+  if (!samples || !samples.length) return [];
+  const step = Math.max(1, Math.floor(samples.length / numBars));
+  const raw = new Float32Array(numBars);
+  let maxVal = 1e-6;
+  for (let i = 0; i < numBars; i++) {
+    const start = i * step;
+    const end = Math.min(samples.length, start + step);
+    let peak = 0;
+    let sumSq = 0;
+    const stride = Math.max(1, Math.floor((end - start) / 256));
+    let count = 0;
+    for (let j = start; j < end; j += stride) {
+      const a = Math.abs(samples[j]);
+      if (a > peak) peak = a;
+      sumSq += a * a;
+      count++;
+    }
+    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+    const val = 0.65 * peak + 0.35 * rms;
+    raw[i] = val;
+    if (val > maxVal) maxVal = val;
+  }
+  const out = [];
+  for (let i = 0; i < numBars; i++) {
+    out.push(Math.max(0.05, Math.min(1, raw[i] / maxVal)));
+  }
+  return out;
+}
+
+function parseWavPcmFast(ab) {
+  if (!ab || ab.byteLength < 44) return null;
+  const view = new DataView(ab);
+  if (view.getUint32(0, false) !== 0x52494646 || view.getUint32(8, false) !== 0x57415645) return null;
+  let off = 12;
+  let channels = 2;
+  let bits = 16;
+  while (off + 8 <= ab.byteLength) {
+    const id = view.getUint32(off, false);
+    const sz = view.getUint32(off + 4, true);
+    if (id === 0x666d7420) {
+      channels = view.getUint16(off + 10, true) || 2;
+      bits = view.getUint16(off + 22, true) || 16;
+    } else if (id === 0x64617461) {
+      const dataStart = off + 8;
+      const dataEnd = Math.min(ab.byteLength, dataStart + sz);
+      if (bits !== 16) return null;
+      const totalSamples = Math.floor((dataEnd - dataStart) / 2);
+      const frames = Math.floor(totalSamples / channels);
+      const stride = Math.max(1, Math.floor(frames / 88000));
+      const out = new Float32Array(Math.ceil(frames / stride));
+      let k = 0;
+      for (let f = 0; f < frames; f += stride) {
+        const bytePos = dataStart + f * channels * 2;
+        if (bytePos + 2 > dataEnd) break;
+        out[k++] = view.getInt16(bytePos, true) / 32768;
+      }
+      return out.subarray(0, k);
+    }
+    off += 8 + sz + (sz & 1);
+  }
+  return null;
+}
+
+async function computeRealWaveformPeaks(track, numBars = 220) {
+  try {
+    let ab = null;
+    if (track.blob instanceof Blob) {
+      ab = await track.blob.arrayBuffer();
+    } else if (track.audio_url) {
+      const res = await fetch(track.audio_url);
+      if (!res.ok) return null;
+      ab = await res.arrayBuffer();
+    }
+    if (!ab) return null;
+    const fastPcm = parseWavPcmFast(ab);
+    if (fastPcm && fastPcm.length > 64) {
+      return peaksFromPcmBuffer(fastPcm, numBars);
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx();
+    try {
+      const decoded = await ctx.decodeAudioData(ab.slice(0));
+      const ch0 = decoded.getChannelData(0);
+      return peaksFromPcmBuffer(ch0, numBars);
+    } finally {
+      ctx.close().catch(() => {});
+    }
+  } catch (_) {
+    return null;
+  }
+}
+
 function drawWaveform() {
   const canvas = $('wave-canvas');
   const ctx = canvas.getContext('2d');
@@ -111,30 +205,45 @@ function drawWaveform() {
 
   const tr = state.currentTrack;
   const dur = tr ? Math.max(1, tr.duration) : 10;
-  const peaks = state.waveformPeaks.length ? state.waveformPeaks : Array(96).fill(0.35);
+  const peaks = state.waveformPeaks.length ? state.waveformPeaks : Array(220).fill(0.08);
 
-  // Selected region highlight
+  // Subtle center zero-crossing line
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.fillRect(0, Math.floor(h / 2), w, 1);
+
+  // Selected region highlight (Obsidian monochrome)
   const rStart = Math.max(0, state.region.start) / dur;
   const rEnd = (state.region.end === -1 ? dur : state.region.end) / dur;
-  ctx.fillStyle = 'rgba(139, 92, 246, 0.22)';
-  ctx.fillRect(rStart * w, 0, Math.max(4, (rEnd - rStart) * w), h);
-  ctx.strokeStyle = 'rgba(167, 139, 250, 0.8)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(rStart * w, 0); ctx.lineTo(rStart * w, h);
-  ctx.moveTo(rEnd * w, 0); ctx.lineTo(rEnd * w, h);
-  ctx.stroke();
+  if (rEnd > rStart) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.fillRect(rStart * w, 0, Math.max(3, (rEnd - rStart) * w), h);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(rStart * w, 0); ctx.lineTo(rStart * w, h);
+    ctx.moveTo(rEnd * w, 0); ctx.lineTo(rEnd * w, h);
+    ctx.stroke();
+  }
 
-  // Bars
+  // Real mirrored Rekordbox-style bars
   const audio = $('audio-el');
-  const progress = dur > 0 ? (audio.currentTime || 0) / dur : 0;
+  const progress = dur > 0 ? Math.max(0, Math.min(1, (audio.currentTime || 0) / dur)) : 0;
   const barW = w / peaks.length;
+  const drawW = Math.max(1.5, barW - 1.2);
   for (let i = 0; i < peaks.length; i++) {
-    const bh = Math.max(6, peaks[i] * (h * 0.82));
-    const x = i * barW + 1;
+    const bh = Math.max(3, peaks[i] * (h * 0.86));
+    const x = i * barW;
     const y = (h - bh) / 2;
-    ctx.fillStyle = (i / peaks.length) <= progress ? '#22d3ee' : 'rgba(203, 213, 225, 0.45)';
-    ctx.fillRect(x, y, Math.max(2, barW - 2.5), bh);
+    const frac = i / peaks.length;
+    ctx.fillStyle = frac <= progress ? '#fafafa' : 'rgba(255, 255, 255, 0.28)';
+    ctx.fillRect(x, y, drawW, bh);
+  }
+
+  // Crisp Emerald playhead cursor
+  if (progress > 0 && progress < 1) {
+    const px = Math.round(progress * w);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(px, 0, 2, h);
   }
 }
 
@@ -158,7 +267,18 @@ function selectDeck(name) {
 function setActiveTrack(track, opts = {}) {
   state.currentTrack = track;
   $('stage-card').hidden = false;
-  state.waveformPeaks = track.peaks || Array.from({ length: 96 }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.28 + (track.seed || 1))));
+  state.waveformPeaks = Array.isArray(track.peaks) && track.peaks.length >= 64 ? track.peaks : [];
+  if (!state.waveformPeaks.length) {
+    const trackId = track.id;
+    computeRealWaveformPeaks(track, 220).then(realPeaks => {
+      if (!realPeaks || !realPeaks.length) return;
+      track.peaks = realPeaks;
+      if (state.currentTrack && state.currentTrack.id === trackId) {
+        state.waveformPeaks = realPeaks;
+        drawWaveform();
+      }
+    });
+  }
   $('track-title').textContent = track.title || 'Untitled Track';
   const dprPill = $('dpr100-pill');
   if (dprPill) {

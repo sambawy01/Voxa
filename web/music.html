@@ -179,11 +179,18 @@ details.drawer[open] summary::after{content:'▴'}
               <button type="button" class="dur-pill" data-dur="180">3m</button>
             </div>
           </label>
-          <label>Audio Quality
+          <label>Audio Quality / Engine
             <select id="quality">
-              <option value="fast" selected>Fast XL Turbo (1 cr)</option>
-              <option value="hd">HD Master SFT (2 cr)</option>
+              <option value="fast" selected>Fast XL Turbo (1 cr · Electronic/Club)</option>
+              <option value="hd">HD Master SFT (2 cr · High Detail)</option>
+              <option value="pro">Studio Pro · ElevenLabs v2.5 (3 cr · All Genres)</option>
             </select>
+          </label>
+          <label>Locked BPM (Optional)
+            <input id="bpm" type="number" min="30" max="300" placeholder="Auto (e.g. 124)">
+          </label>
+          <label>Locked Key / Scale
+            <input id="keyscale" type="text" placeholder="Auto (e.g. F minor)">
           </label>
         </div>
         <label>Song Title <span class="dim" style="text-transform:none;letter-spacing:0;font-weight:500">(optional — leave blank for a unique auto-generated name)</span>
@@ -207,11 +214,9 @@ details.drawer[open] summary::after{content:'▴'}
       </div>
 
       <details class="drawer">
-        <summary>Advanced: BPM, Key, Time Sig, Seed &amp; Reference Audio</summary>
+        <summary>Advanced: Time Sig, Seed &amp; Reference Audio</summary>
         <div class="stack">
           <div class="field-grid">
-            <label>BPM (auto-detected)<input id="bpm" type="number" min="30" max="300" placeholder="Auto"></label>
-            <label>Key / Scale<input id="keyscale" type="text" placeholder="e.g. F minor"></label>
             <label>Time Sig
               <select id="timesig">
                 <option value="4/4" selected>4/4</option>
@@ -322,6 +327,7 @@ details.drawer[open] summary::after{content:'▴'}
       <div>
         <div class="row" style="gap:8px">
           <h2 id="track-title" style="margin:0">Your Track</h2>
+          <span class="lib-badge" id="dpr100-pill" hidden>DPR-100</span>
           <button class="small" type="button" id="rename-track-btn" title="Rename this track" style="padding:4px 9px;font-size:12px">✎ Rename</button>
         </div>
         <p class="sub" id="track-meta"></p>
@@ -389,8 +395,13 @@ details.drawer[open] summary::after{content:'▴'}
           <b>⬇ Lyrics (.LRC)</b>
           <small>Time-Synced Karaoke / Subtitles</small>
         </button>
+        <button class="dl-card featured" type="button" id="dl-dawproject-btn">
+          <b>🎛 DAW Session (.dawproject)</b>
+          <small>Universal Multi-Track · Bitwig / Studio One / Voxa Forge</small>
+        </button>
       </div>
       <div class="row">
+        <button class="small" type="button" id="open-forge-btn" style="border-color:rgba(52,211,153,.55);background:rgba(16,185,129,.16);color:#a7f3d0">⚡ Open in Voxa Forge → Ableton</button>
         <button class="small" type="button" id="video-btn">🎬 Export Lyric Video (.webm · 0 cr)</button>
         <button class="primary" type="button" id="send-voxa-btn">★ Pin as Voxa Soundtrack (Podcasts / Books / Shows)</button>
       </div>

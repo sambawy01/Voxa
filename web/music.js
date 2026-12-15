@@ -160,6 +160,18 @@ function setActiveTrack(track, opts = {}) {
   $('stage-card').hidden = false;
   state.waveformPeaks = track.peaks || Array.from({ length: 96 }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.28 + (track.seed || 1))));
   $('track-title').textContent = track.title || 'Untitled Track';
+  const dprPill = $('dpr100-pill');
+  if (dprPill) {
+    if (track.dpr100 && typeof track.dpr100.score === 'number') {
+      const d = track.dpr100;
+      dprPill.hidden = false;
+      dprPill.textContent = `DPR-100 ${d.score.toFixed(1)} (${d.grade}) · ${d.true_peak_dbtp >= 0 ? '+' : ''}${d.true_peak_dbtp} dBTP · ${d.lufs} LUFS${d.clipped ? ' ⚠ CLIP' : ''}`;
+      dprPill.style.borderColor = d.clipped ? 'rgba(248,113,113,.55)' : 'rgba(52,211,153,.45)';
+      dprPill.style.color = d.clipped ? '#fca5a5' : '#6ee7b7';
+    } else {
+      dprPill.hidden = true;
+    }
+  }
   $('track-meta').textContent = `${track.bpm || '—'} BPM · ${track.keyscale || 'Auto'} · ${formatTime(track.duration)} · ${track.engine || 'ACE-Step 1.5 XL'}`;
   const audio = $('audio-el');
   audio.pause();
@@ -1029,6 +1041,33 @@ async function init() {
     const blob = new Blob([lrcToText(state.currentTrack.lrc)], { type: 'text/plain;charset=utf-8' });
     triggerBlobDownload(blob, `${safeSlug(state.currentTrack.title)}.lrc`);
     $('export-status').textContent = `✓ Downloaded ${safeSlug(state.currentTrack.title)}.lrc`;
+  });
+  $('dl-dawproject-btn')?.addEventListener('click', () => {
+    const tr = state.currentTrack;
+    if (!tr || !tr.dawproject_url) {
+      $('export-status').textContent = 'Generate a fresh track to export a universal .dawproject session.';
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = tr.dawproject_url;
+    a.download = `${safeSlug(tr.title)}.dawproject`;
+    a.click();
+    $('export-status').textContent = `✓ Downloaded ${safeSlug(tr.title)}.dawproject (Bitwig / Studio One / Voxa Forge)`;
+  });
+  $('open-forge-btn')?.addEventListener('click', () => {
+    const tr = state.currentTrack;
+    if (!tr) return;
+    const params = new URLSearchParams({
+      track: tr.id || '',
+      title: tr.title || 'Voxa Track',
+      bpm: String(tr.bpm || 124),
+      key: tr.keyscale || 'F minor',
+      base: window.location.origin,
+    });
+    const tok = state.token || '';
+    if (tok) params.set('token', tok);
+    window.location.href = `voxa-forge://open?${params.toString()}`;
+    $('export-status').textContent = '⚡ Sent to Voxa Forge Desktop (voxa-forge://). Need the app? Visit /forge.';
   });
   $('send-voxa-btn').addEventListener('click', async () => {
     if (!state.currentTrack) return;

@@ -167,11 +167,11 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # are filled from web_values().
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
-PLAIN_PAGES = {'/checkout', '/music'}
+PLAIN_PAGES = {'/checkout', '/music', '/forge'}
 WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
-             '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js',
+             '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js', '/forge': 'forge.html',
              '/podcast': 'podcast.html', '/player': 'player.html', '/integrations': 'integrations.html', '/storage': 'storage.html', '/shows': 'shows.html', '/stats': 'stats.html', '/claude': 'integrations.html', '/podcast.js': 'podcast.js', '/preview.js': 'preview.js',
              '/listen': 'listen.html', '/listen.js': 'listen.js', '/manifest.webmanifest': 'manifest.webmanifest',
              '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio-gate.js': 'zonos-studio-gate.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',

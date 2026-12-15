@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Voxa Forge · Native AI DAW Workstation — Voxa Audio Lab</title>
+<meta name="description" content="Voxa Forge is the native macOS Metal and Windows AI DAW workstation by Voxa Audio Lab. Beat-locked 6-stem Ableton sync, Magenta RT3 isolated stems, ACE-Step 1.5, DPR-100 metrology, and 64-bit mastering DSP — zero Python required.">
+{{HEAD}}<style>
+.forge-shell{max-width:960px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.forge-hero{padding:30px 26px;border-radius:20px;border:1.5px solid rgba(167,139,250,.4);background:linear-gradient(160deg,rgba(94,23,235,.18),rgba(12,9,28,.94) 55%);box-shadow:var(--shadow),0 0 90px -28px rgba(124,58,237,.75);display:flex;flex-direction:column;gap:16px}
+.forge-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:720px){.forge-kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.forge-kpi{padding:13px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.forge-kpi strong{font:820 20px/1.15 var(--font-display);color:#fff}
+.forge-kpi strong.em{color:#34d399}
+.forge-kpi strong.cy{color:#67e8f9}
+.forge-kpi small{font-size:11.5px;color:var(--dim)}
+.forge-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.forge-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:540px){.forge-grid{grid-template-columns:1fr}}
+.forge-feat{padding:18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.forge-feat .tag{font:750 10.5px var(--font);letter-spacing:.08em;text-transform:uppercase;color:#a78bfa}
+.forge-feat h3{margin:0;font:780 16px/1.25 var(--font-display);color:#fff}
+.forge-feat p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.forge-cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.forge-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:13px;font:800 15px var(--font);text-decoration:none;cursor:pointer;border:0}
+.forge-btn.primary{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+.forge-btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.forge-btn.ghost:hover{border-color:rgba(167,139,250,.65);background:rgba(139,92,246,.16)}
+.forge-compare{width:100%;border-collapse:collapse;font-size:13.5px}
+.forge-compare th,.forge-compare td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.forge-compare th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.forge-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:750;background:rgba(52,211,153,.16);color:#34d399;border:1px solid rgba(52,211,153,.35)}
+</style></head>
+<body data-page="forge">
+<header class="topbar"><div class="topbar-in">
+{{NAV}}
+</div></header>
+<main class="wrap">
+<div class="forge-shell">
+  <section class="forge-hero">
+    <span class="eyebrow"><span class="dot"></span>Voxa Audio Lab · Native Desktop DAW Workstation</span>
+    <h1 class="display sm" style="margin:0">Meet <span class="grad-text">Voxa Forge.</span></h1>
+    <p class="lead" style="margin:0;max-width:740px">
+      Turn AI ideas into beat-locked, multitrack DAW sessions in Ableton Live, Logic, REAPER, Bitwig, and FL Studio.
+      Powered by an embedded <b>native C++ / Metal <code>audio.cpp</code> engine</b> (zero Python, zero browser limits) — paired seamlessly with your <b>voxavocals.com</b> cloud wallet.
+    </p>
+    <div class="forge-cta-row">
+      <a class="forge-btn primary" href="/music">🎵 Try Cloud Music Studio First</a>
+      <a class="forge-btn ghost" href="#install">⬇ Get Voxa Forge (macOS Metal · 55 MB)</a>
+      <a class="forge-btn ghost" href="/pricing">Shared Credits &amp; Plans</a>
+    </div>
+    <div class="forge-kpi-grid">
+      <div class="forge-kpi"><strong class="em">1.04× RT</strong><small>ACE-Step 1.5 Turbo on Apple M4 Metal</small></div>
+      <div class="forge-kpi"><strong class="cy">3.5× RT</strong><small>HTDemucs 6-Stem Split (r = 0.995)</small></div>
+      <div class="forge-kpi"><strong class="em">98.3%</strong><small>RAM reclaimed in 1 click for Ableton</small></div>
+      <div class="forge-kpi"><strong>55 MB</strong><small>Self-contained app · Zero Python</small></div>
+    </div>
+  </section>
+
+  <section class="forge-grid">
+    <article class="forge-feat">
+      <span class="tag">01 · Beat-1 Phase Lock</span>
+      <h3>Never Drifts Off Your Metronome</h3>
+      <p>Every AI song and stem passes through VOXA's Rust Drums-anchored piecewise beat-grid quantizer, locking Beat 1.1.1 and exact bar counts with 0.0 ms inter-stem drift.</p>
+    </article>
+    <article class="forge-feat">
+      <span class="tag">02 · Native Isolated Stems</span>
+      <h3>Magenta RT3 + ACE-Step Lego</h3>
+      <p>Feed any Ableton bounce and generate true isolated 48 kHz <b>Bass, Drums, or Instrumental</b> accompaniment stems locally on Metal (94.5% sub-300 Hz bass isolation) — CC-BY-4.0 &amp; MIT.</p>
+    </article>
+    <article class="forge-feat">
+      <span class="tag">03 · Direct DAW Bridge</span>
+      <h3>Ableton, REAPER, Bitwig &amp; More</h3>
+      <p>Auto-provisions your Ableton Live Remote Script, drops 6 quantized stems onto dedicated tracks, exports universal <code>.dawproject</code> sessions, and controls your VST3/AU rack by voice.</p>
+    </article>
+    <article class="forge-feat">
+      <span class="tag">04 · DPR-100 Metrology</span>
+      <h3>Pure-Rust 5-Pillar Quality Gate</h3>
+      <p>Audits every render for Allan tempo stability, Krumhansl-Schmuckler key obedience, 4-bar structural loop periodicity, ITU-R BS.1770-4 True-Peak headroom, and native multitrack status.</p>
+    </article>
+    <article class="forge-feat">
+      <span class="tag">05 · 64-Bit Mastering DSP</span>
+      <h3>60 fps MasterScope + Polish Rack</h3>
+      <p>Monitor live Master Bus LUFS, phase correlation, and True-Peak directly from your DAW, and apply streaming (-14 LUFS), social (-11 LUFS), or club (-8 LUFS) brickwall mastering.</p>
+    </article>
+    <article class="forge-feat">
+      <span class="tag">06 · Commercial Green-List</span>
+      <h3>100% Commercially Clean Models</h3>
+      <p>Built-in Model Vault downloads only legally audited MIT, Apache-2.0, and CC-BY-4.0 GGUF weights (ACE-Step 1.5, Magenta RT3, HTDemucs 6-Stem, ROSVOT Hum-to-MIDI).</p>
+    </article>
+  </section>
+
+  <section class="card stack" id="install">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="margin:0">Web Music Studio + Voxa Forge Desktop</h2>
+        <p class="sub" style="margin:4px 0 0">One Voxa account, one credit balance. Click <b>Open in Voxa Forge</b> on any track in <a href="/music">/music</a> to send it straight into Ableton Live via <code>voxa-forge://</code>.</p>
+      </div>
+      <span class="forge-pill">v2.3.0 · Apple Silicon Metal Ready</span>
+    </div>
+    <table class="forge-compare">
+      <thead>
+        <tr><th>Capability</th><th>voxavocals.com/music (Web)</th><th>Voxa Forge (Desktop App)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Cloud GPU Music (ACE-Step XL + ElevenLabs Pro)</td><td>Included (4 free cr · $3 / 120 cr)</td><td>Shared wallet + instant cloud sync</td></tr>
+        <tr><td>Unlimited Local Metal Generation (0 Credits)</td><td>—</td><td><b>Included</b> (ACE-Step 1.5, Magenta RT3, HTDemucs, ROSVOT)</td></tr>
+        <tr><td>DPR-100 Studio Readiness Badge</td><td><b>Included</b></td><td><b>Included</b> (Pure-Rust offline gate)</td></tr>
+        <tr><td>Beat-Locked 6-Stem Pack + <code>.dawproject</code></td><td><b>Included</b></td><td><b>Included</b> + Direct Ableton Live Track Drop</td></tr>
+        <tr><td>60 fps MasterScope + 64-bit Mastering DSP + Producer DNA LoRA</td><td>—</td><td><b>Included</b></td></tr>
+      </tbody>
+    </table>
+    <div class="forge-cta-row">
+      <a class="forge-btn primary" href="voxa-forge://open">⚡ Launch Installed Voxa Forge</a>
+      <a class="forge-btn ghost" href="/music">Open Web Music Studio</a>
+    </div>
+  </section>
+</div>
+</main>
+{{FOOTER}}
+</body></html>

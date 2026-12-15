@@ -48,6 +48,7 @@ import agentapi
 import analytics
 import billing
 import credits_store
+import dpr100_store
 import episodes
 import music
 import podcast
@@ -808,10 +809,20 @@ def get_credits():
     return _credits
 
 
+_dpr100 = None
+
+
+def get_dpr100():
+    global _dpr100
+    if _dpr100 is None:
+        _dpr100 = dpr100_store.DPR100Store(os.path.join(DATA_DIR, 'dpr100_live.db'))
+    return _dpr100
+
+
 def get_music():
     global _music
     if _music is None:
-        _music = music.MusicQueue(get_credits())
+        _music = music.MusicQueue(get_credits(), on_dpr100=lambda row: get_dpr100().record(row))
     return _music
 
 
@@ -1623,6 +1634,8 @@ class Handler(BaseHTTPRequestHandler):
                                         'podcast': None, 'music': music_cfg, 'on_device_only': True})
             return self._send(200, {'auth': auth, 'limits': tier_limits(), 'tiers': TIERS,
                                     'billing': paying, 'podcast': pods, 'music': music_cfg, 'on_device_only': False})
+        if p == '/api/benchmark/live':
+            return self._send(200, get_dpr100().summary(), extra={'Cache-Control': 'no-cache'})
         if p == '/api/music/config':
             return self._send(200, {
                 'enabled': True,
@@ -2010,6 +2023,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(204, b'')
         if p.startswith('/api/auth/'):
             return self._local_auth(p)
+        if p == '/api/benchmark/submit':
+            body = self._small_json()
+            try:
+                saved = get_dpr100().record(body)
+            except (ValueError, KeyError, TypeError) as e:
+                raise BadRequest(str(e))
+            return self._send(201, saved)
         if p.startswith('/api/music/'):
             return self._music_post(p)
         if ON_DEVICE_ONLY and (p in ('/api/jobs', '/api/tts') or p.startswith('/api/podcast/')):

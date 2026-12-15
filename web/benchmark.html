@@ -74,7 +74,7 @@ table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
       <h1 class="display" style="margin-top:12px">VOXA <span class="grad-text">DPR-100</span> Benchmark.</h1>
       <p class="lead">The first peer-reviewable <strong>DAW Production Readiness</strong> benchmark for AI music models. We audit full <code>150 s</code> multi-section songs across 6 studio genres for beat-grid lock, harmonic key obedience, bar symmetry, native multitrack stems, and broadcast True-Peak headroom.</p>
       <div class="bm-cta">
-        <a class="primary" href="https://github.com/sambawy01/Voxa/tree/main/benchmarks/dpr100" target="_blank" rel="noopener">Open-Source Repo on GitHub ↗</a>
+        <a class="primary" href="https://github.com/sambawy01/dpr-100" target="_blank" rel="noopener">Open-Source Repo (sambawy01/dpr-100) ↗</a>
         <a class="secondary" href="/dpr100/dataset.json" download="voxa-dpr100-v23-72songs.json">Download 72-Song JSON Data</a>
         <a class="secondary" href="/music">Test Live on Voxa Music →</a>
       </div>
@@ -259,7 +259,41 @@ table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
 
   <div class="sec-head">
     <div>
-      <h2>7. How DPR-100 v2.3 Is Calculated (5 Pillars)</h2>
+      <h2>7. Live Captured Runs (Auto-Updating Telemetry)</h2>
+      <p>Automatically captures anonymized DPR-100 audits from <a href="/music">Voxa Music</a>, <strong>Voxa Forge</strong>, and <code>dpr100.py --submit</code> CLI runs — kept separate from the peer-reviewed 72-song dataset above.</p>
+    </div>
+    <div class="filters">
+      <span class="score-pill mid" id="live-count-pill">Loading live runs…</span>
+      <button class="small" id="live-refresh" type="button">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="tbl-wrap" style="margin-bottom:14px">
+    <table class="bm-tbl">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="num">Captured Runs</th>
+          <th class="num">Mean Score</th>
+          <th class="num">Best Score</th>
+          <th class="num">Mean Peak</th>
+          <th class="num">Mean LUFS</th>
+          <th class="num">Clip Rate</th>
+        </tr>
+      </thead>
+      <tbody id="live-models-body"><tr><td colspan="7" style="color:var(--dim)">Loading live telemetry…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="verdict-card" style="margin-bottom:24px">
+    <span class="tag open">Submit Your Own Run</span>
+    <h3>Auto-Submit via Open-Source CLI or GitHub PR</h3>
+    <p style="margin-bottom:8px">Audit any WAV/MP3 locally and push live telemetry in one command, or open a PR to <a href="https://github.com/sambawy01/dpr-100" target="_blank" rel="noopener">github.com/sambawy01/dpr-100</a> to update the official verified leaderboard automatically via GitHub Actions:</p>
+    <pre style="margin:0;padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid var(--line);overflow-x:auto;font-size:12.5px;color:#67e8f9"><code>git clone https://github.com/sambawy01/dpr-100.git &amp;&amp; cd dpr-100
+python dpr100.py song.wav --target-bpm 124 --target-key "F minor" --model-id my_model --submit</code></pre>
+  </div>
+
+  <div class="sec-head">
+    <div>
+      <h2>8. How DPR-100 v2.3 Is Calculated (5 Pillars)</h2>
       <p>Every score is deterministic, open-source Python audio metrology — zero subjective human cherry-picking.</p>
     </div>
   </div>

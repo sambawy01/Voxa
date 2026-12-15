@@ -140,13 +140,64 @@ function renderRows() {
     .join('');
 }
 
+const REMOTE_LEADERBOARD_URL = 'https://raw.githubusercontent.com/sambawy01/dpr-100/main/leaderboard.json';
+
+async function loadLiveTelemetry() {
+  const pill = document.getElementById('live-count-pill');
+  const body = document.getElementById('live-models-body');
+  if (!pill || !body) return;
+  try {
+    const res = await fetch('/api/benchmark/live', { cache: 'no-store' });
+    const live = await res.json();
+    pill.textContent = `${live.total_runs || 0} live captured run${live.total_runs === 1 ? '' : 's'}`;
+    if (!live.models || live.models.length === 0) {
+      body.innerHTML = '<tr><td colspan="7" style="color:var(--dim)">No live runs captured yet — generate a track in <a href="/music">/music</a> or run <code>dpr100.py --submit</code> to appear here in real time.</td></tr>';
+      return;
+    }
+    body.innerHTML = live.models
+      .map((m) => {
+        const clipPct = Math.round((100 * (m.clip_hits || 0)) / Math.max(1, m.n));
+        const clipStyle = m.clip_hits > 0 ? 'color:#fca5a5;font-weight:700' : 'color:#6ee7b7;font-weight:700';
+        const peak = m.mean_peak != null ? `${m.mean_peak > 0 ? '+' : ''}${Number(m.mean_peak).toFixed(2)} dBTP` : '—';
+        const lufs = m.mean_lufs != null ? `${Number(m.mean_lufs).toFixed(1)} LUFS` : '—';
+        return `<tr>
+          <td><strong>${MODEL_LABELS[m.model_id] || m.model_id}</strong></td>
+          <td class="num">${m.n}</td>
+          <td class="num"><span class="score-pill ${pillClass(m.cond_mean)}">${Number(m.cond_mean).toFixed(2)}</span></td>
+          <td class="num">${Number(m.cond_best).toFixed(2)}</td>
+          <td class="num">${peak}</td>
+          <td class="num">${lufs}</td>
+          <td class="num" style="${clipStyle}">${m.clip_hits}/${m.n} (${clipPct}%)</td>
+        </tr>`;
+      })
+      .join('');
+  } catch (err) {
+    pill.textContent = 'Live telemetry unavailable';
+  }
+}
+
 async function init() {
-  const res = await fetch('/dpr100/dataset.json');
-  DATA = await res.json();
+  const localRes = await fetch('/dpr100/dataset.json');
+  DATA = await localRes.json();
+  // Pull latest official leaderboard from sambawy01/dpr-100 if newer (keeps local MP3 samples)
+  try {
+    const remoteRes = await fetch(REMOTE_LEADERBOARD_URL, { cache: 'no-store' });
+    if (remoteRes.ok) {
+      const remote = await remoteRes.json();
+      if (remote && remote.stats && Array.isArray(remote.rows) && remote.rows.length >= DATA.rows.length) {
+        DATA.stats = remote.stats;
+        DATA.rows = remote.rows;
+        DATA.total_songs = remote.total_songs;
+      }
+    }
+  } catch (_) {}
   renderLeaderboard();
   renderGenreMatrix();
   renderSamples();
   renderRows();
+  loadLiveTelemetry();
+  const refBtn = document.getElementById('live-refresh');
+  if (refBtn) refBtn.addEventListener('click', loadLiveTelemetry);
 
   document.getElementById('mode-cond').addEventListener('click', (e) => {
     MODE = 'cond';

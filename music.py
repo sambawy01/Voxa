@@ -852,8 +852,9 @@ def _build_lrc(lyrics, duration):
 class MusicQueue:
     """Background music job runner with bounded audio cache and automatic credit refunds."""
 
-    def __init__(self, ledger: CreditLedger, workers=MUSIC_WORKERS):
+    def __init__(self, ledger: CreditLedger, workers=MUSIC_WORKERS, on_dpr100=None):
         self.ledger = ledger
+        self._on_dpr100 = on_dpr100
         self._q = queue.Queue()
         self._jobs = {}
         self._audio = collections.OrderedDict()  # key -> (bytes, content_type, created_at)
@@ -995,6 +996,27 @@ class MusicQueue:
                 )
                 if dpr:
                     result['dpr100'] = dpr
+                    if self._on_dpr100:
+                        try:
+                            self._on_dpr100({
+                                'source': 'web_music',
+                                'model_id': result.get('checkpoint') or compiled.get('checkpoint') or 'ace-step-xl',
+                                'genre_id': compiled.get('task') or 'text2music',
+                                'cond_score': dpr['score'],
+                                'kagn_score': dpr['score'],
+                                'grade': dpr['grade'],
+                                'bpm': dpr.get('bpm'),
+                                'target_bpm': compiled.get('bpm'),
+                                'keyscale': dpr.get('keyscale'),
+                                'target_key': compiled.get('keyscale'),
+                                'true_peak_dbtp': dpr.get('true_peak_dbtp'),
+                                'lufs': dpr.get('lufs'),
+                                'sub_corr': dpr.get('sub_corr'),
+                                'native_multitrack': dpr.get('native_multitrack', False),
+                                'clipped': dpr.get('clipped', False),
+                            })
+                        except Exception:
+                            log.debug('DPR-100 live telemetry capture skipped', exc_info=True)
                 daw_stems = {}
                 for sname in (result.get('stems') or {}).keys():
                     sb, _ = self.get_audio(f'{job_id}:{sname}')

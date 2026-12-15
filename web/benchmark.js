@@ -88,28 +88,23 @@ function renderGenreMatrix() {
 
 function renderSamples() {
   const grid = document.getElementById('samples-grid');
-  grid.innerHTML = DATA.samples
-    .map((s) => {
+  const head = `<div class="sample-head"><span>#</span><span>Model &amp; Prompt</span><span>BPM</span><span>Key</span><span>True-Peak</span><span>DPR-100</span><span>Preview (30s)</span></div>`;
+  const rows = DATA.samples
+    .map((s, idx) => {
       const clipped = s.true_peak > 0.1;
-      return `<div class="sample-card">
-        <div class="sample-top">
-          <div>
-            <h3>${s.model}</h3>
-            <div class="sub">${s.track} · Take #${s.take}</div>
-          </div>
-          <span class="score-pill ${pillClass(s.cond)}">${s.cond.toFixed(1)} · ${s.grade}</span>
-        </div>
-        <div class="sample-metrics">
-          <span>BPM: ${s.meas_bpm} / ${s.target_bpm}</span>
-          <span>Allan: ${s.allan} BPM</span>
-          <span>Key: ${s.meas_key || '?'}</span>
-          <span class="${clipped ? 'clip' : ''}">Peak: ${s.true_peak > 0 ? '+' : ''}${s.true_peak} dBTP</span>
-          <span>${s.lufs} LUFS</span>
-        </div>
+      const peakStyle = clipped ? 'color:#fda4af;font-weight:600' : 'color:#34d399';
+      return `<div class="sample-row">
+        <span class="sample-idx">${String(idx + 1).padStart(2, '0')}</span>
+        <div class="sample-title"><b>${s.model}</b><span>${s.track} · Take #${s.take}</span></div>
+        <span class="sample-mono">${s.meas_bpm} <span style="color:var(--dim)">/ ${s.target_bpm}</span></span>
+        <span class="sample-mono">${s.meas_key || '—'}</span>
+        <span class="sample-mono" style="${peakStyle}">${s.true_peak > 0 ? '+' : ''}${s.true_peak} dBTP</span>
+        <span><span class="score-pill ${pillClass(s.cond)}">${s.cond.toFixed(1)} · ${s.grade}</span></span>
         <audio controls preload="none" src="${s.url}"></audio>
       </div>`;
     })
     .join('');
+  grid.innerHTML = head + rows;
 }
 
 function renderRows() {

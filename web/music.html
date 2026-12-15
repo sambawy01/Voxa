@@ -1,481 +1,497 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Voxa Audio Lab · Music Studio &amp; Soundtrack Engine</title>
+<title>Voxa Music · Precision AI DAW &amp; Track Library — Voxa Audio Lab</title>
 {{HEAD}}<style>
-.music-shell{max-width:860px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:22px}
-.credit-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-.credit-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:rgba(139,92,246,.18);border:1px solid rgba(167,139,250,.4);font-weight:750;font-size:13.5px;color:#ede9fe}
-.composer{padding:24px;gap:18px;border:1.5px solid rgba(167,139,250,.35);background:linear-gradient(180deg,rgba(94,23,235,.14),rgba(12,9,28,.92) 45%);box-shadow:var(--shadow),0 0 90px -28px rgba(124,58,237,.75)}
-.composer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.composer-head h2{margin:0;font:820 22px/1.2 var(--font-display);letter-spacing:-.02em}
-.mode-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
-@media(max-width:600px){.mode-tabs{grid-template-columns:repeat(2,1fr)}}
-.mode-tabs button{border:0;background:transparent;color:var(--dim);padding:10px 8px;border-radius:10px;font:700 13.5px var(--font);cursor:pointer;transition:.18s}
-.mode-tabs button:hover{color:var(--ink);background:var(--surface-2)}
-.mode-tabs button.active{color:#fff;background:var(--grad);box-shadow:var(--glow)}
-.prompt-hero{display:flex;flex-direction:column;gap:8px}
-.prompt-hero label{font:750 13px var(--font);letter-spacing:.04em;text-transform:uppercase;color:#ddd6fe}
-.prompt-hero textarea{font-size:16px;line-height:1.5;padding:14px 16px;border-radius:14px;border:1.5px solid rgba(167,139,250,.35);background:rgba(7,5,18,.9);min-height:84px}
-.prompt-hero textarea:focus{outline:none;border-color:#a78bfa;box-shadow:0 0 0 3px rgba(139,92,246,.22)}
-.starters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.starter{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);padding:4px 10px;border-radius:999px;font:600 11.5px var(--font);cursor:pointer;transition:.15s}
-.starter:hover{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.55);color:#fff}
-.studio-controls{padding:16px;border-radius:16px;background:rgba(139,92,246,.08);border:1.5px solid rgba(167,139,250,.35);display:flex;flex-direction:column;gap:14px}
-.studio-controls-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.studio-controls-head strong{font:750 13px var(--font);letter-spacing:.05em;text-transform:uppercase;color:#ddd6fe}
-.dur-pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
-.dur-pill{border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink-2);padding:4px 9px;border-radius:8px;font:700 11.5px var(--font);cursor:pointer;transition:.15s}
-.dur-pill:hover,.dur-pill.active{border-color:#a78bfa;background:rgba(139,92,246,.32);color:#fff}
-.create-cta{padding:15px 22px;font-size:16px;font-weight:800;letter-spacing:.01em;border-radius:14px;width:100%}
-.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.field-grid label,.stack label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:.05em}
-.stack{display:flex;flex-direction:column;gap:14px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);padding:5px 10px;border-radius:999px;font:650 12px var(--font);cursor:pointer}
-.chip:hover,.chip.active{border-color:rgba(167,139,250,.65);background:rgba(139,92,246,.22);color:#fff}
-.preflight{padding:9px 13px;border-radius:12px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.22);font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
-.preflight.warn{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.35)}
-.preset-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(max-width:540px){.preset-cards{grid-template-columns:1fr}}
-.preset-card{text-align:left;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:4px}
-.preset-card.active,.preset-card:hover{border-color:rgba(167,139,250,.65);background:rgba(139,92,246,.16)}
-.preset-card small{color:var(--dim);font-size:12px}
-.stage-wave{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:rgba(8,6,20,.88);cursor:crosshair}
-.stage-wave canvas{display:block;width:100%;height:110px}
-.stage-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--dim)}
-.lrc-box{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
-.lrc-line{display:flex;gap:10px;padding:6px 9px;border-radius:8px;font-size:13.5px;color:var(--ink-2);cursor:pointer;border:1px solid transparent}
-.lrc-line:hover,.lrc-line.active{background:rgba(139,92,246,.22);border-color:rgba(167,139,250,.45);color:#fff}
-.lrc-line .ts{font-family:monospace;font-size:11.5px;color:var(--dim);min-width:42px}
-.deck-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.deck-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--dim);padding:7px 12px;border-radius:10px;font:700 12.5px var(--font);cursor:pointer}
-.deck-tabs button.active{color:#fff;background:var(--grad);border-color:transparent}
-.stem-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:13px}
-.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px}
-.dl-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;transition:.16s}
-.dl-card:hover:not(:disabled){border-color:rgba(167,139,250,.7);background:rgba(139,92,246,.18);transform:translateY(-1px)}
-.dl-card:disabled{opacity:.55;cursor:wait}
-.dl-card b{font-size:13.5px;display:flex;align-items:center;gap:6px}
-.dl-card small{font-size:11.5px;color:var(--dim)}
-.dl-card.featured{border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.09)}
-.lib-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.lib-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 14px;border-radius:13px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.16s}
-.lib-list li:hover{border-color:rgba(167,139,250,.55);background:rgba(139,92,246,.1)}
-.lib-list li.active{border-color:#a78bfa;background:rgba(139,92,246,.2);box-shadow:0 0 0 2px rgba(139,92,246,.22)}
-.lib-main{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
-.lib-title{font-weight:750;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
-.lib-badge{font-size:10.5px;font-weight:750;padding:2px 7px;border-radius:999px;background:rgba(34,211,238,.18);color:#67e8f9;border:1px solid rgba(34,211,238,.35)}
-.lib-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row .primary{flex:1 1 180px}
-details.drawer{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.02)}
-details.drawer summary{cursor:pointer;color:var(--ink);font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between}
-details.drawer summary::after{content:'▾';color:var(--accent);font-size:14px}
-details.drawer[open] summary{margin-bottom:12px}
+.wrap.music-wide{max-width:1360px;padding-top:16px}
+.music-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.music-topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.music-topbar h1{font:700 18px/1 var(--font-display);letter-spacing:-.02em;margin:0;color:#fff}
+.credit-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line-2);font:600 12px var(--mono);color:#fafafa}
+.engine-pill{font:500 12px var(--mono);color:var(--dim)}
+
+/* 2-Column Rekordbox / Apple Music Studio Split */
+.studio-workspace{display:grid;grid-template-columns:400px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1020px){.studio-workspace{grid-template-columns:1fr}}
+
+/* Left Column: Precision Composer Dock */
+.composer-dock{position:sticky;top:68px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1020px){.composer-dock{position:static}}
+.dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dock-head h2{margin:0;font:600 15px var(--font-display);letter-spacing:-.02em;color:#fff}
+.dock-head span{font:500 11px var(--mono);color:var(--dim)}
+.mode-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:9px;background:var(--field);border:1px solid var(--line)}
+.mode-tabs button{border:0;background:transparent;color:var(--dim);padding:7px 4px;border-radius:6px;font:600 12px var(--font);cursor:pointer;transition:.15s;white-space:nowrap}
+.mode-tabs button:hover{color:#fff}
+.mode-tabs button.active{color:#09090b;background:#fafafa}
+.prompt-hero{display:flex;flex-direction:column;gap:6px}
+.prompt-hero textarea{font-size:14px;line-height:1.5;padding:11px 12px;border-radius:9px;min-height:78px}
+.starters{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.starter{border:1px solid var(--line);background:var(--field);color:var(--ink-2);padding:3px 9px;border-radius:6px;font:500 11.5px var(--font);cursor:pointer;transition:.15s}
+.starter:hover{border-color:var(--line-3);color:#fff;background:var(--surface-2)}
+.studio-controls{padding:12px;border-radius:10px;background:var(--field);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.studio-controls-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio-controls-head strong{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dur-pills{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.dur-pill{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);padding:3px 7px;border-radius:5px;font:600 11px var(--mono);cursor:pointer;transition:.15s}
+.dur-pill:hover,.dur-pill.active{border-color:#fafafa;background:#fafafa;color:#09090b}
+.create-cta{padding:12px 18px;font-size:14.5px;font-weight:600;border-radius:10px;width:100%}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field-grid label,.stack label{display:flex;flex-direction:column;gap:5px}
+.field-grid input,.field-grid select{padding:8px 10px;font-size:13.5px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.preflight{padding:9px 11px;border-radius:9px;background:var(--field);border:1px solid var(--line);font:500 11.5px var(--mono);color:var(--ink-2);display:flex;flex-direction:column;gap:2px}
+.preflight.warn{border-color:rgba(245,158,11,.45);color:#fbbf24}
+.preset-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.preset-card{text-align:left;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.preset-card.active,.preset-card:hover{border-color:var(--line-3);background:var(--surface-2)}
+.preset-card small{color:var(--dim);font-size:11.5px}
+details.drawer{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--field)}
+details.drawer summary{cursor:pointer;color:var(--ink-2);font:600 12.5px var(--font);list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.drawer summary::after{content:'▾';color:var(--dim)}
+details.drawer[open] summary{margin-bottom:10px;color:#fff}
 details.drawer[open] summary::after{content:'▴'}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .primary{flex:1 1 160px}
+
+/* Right Column: Rekordbox Performance Deck + Apple Music / Spotify Library Crate */
+.library-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* CDJ / Rekordbox Now-Playing Deck */
+.deck-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.deck-top{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.deck-identity{display:flex;align-items:center;gap:14px;min-width:0;flex:1}
+.deck-art{width:52px;height:52px;border-radius:9px;flex:none;background:linear-gradient(135deg,#27272a,#09090b);border:1px solid var(--line-2);display:grid;place-items:center;font:700 13px var(--mono);color:#fafafa;letter-spacing:.04em}
+.deck-info{min-width:0;flex:1}
+.deck-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.deck-title-row h2{margin:0;font:600 17px/1.2 var(--font-display);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.deck-info .sub{margin:3px 0 0;font:500 12px var(--mono);color:var(--dim)}
+.deck-transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.play-circle{height:38px;padding:0 18px;border-radius:999px;background:#fafafa;color:#09090b;border:0;font:600 13.5px var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.play-circle:hover{background:#e4e4e7}
+.stage-wave{position:relative;background:#070709;border-bottom:1px solid var(--line);cursor:crosshair}
+.stage-wave canvas{display:block;width:100%;height:112px}
+.stage-meta{padding:8px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font:500 11.5px var(--mono);color:var(--dim);background:#0a0a0d;border-bottom:1px solid var(--line)}
+.lrc-box{max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:#0a0a0d;border-bottom:1px solid var(--line)}
+.lrc-line{display:flex;gap:12px;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--ink-2);cursor:pointer}
+.lrc-line:hover,.lrc-line.active{background:rgba(255,255,255,.07);color:#fff}
+.lrc-line .ts{font-family:var(--mono);font-size:11px;color:var(--dim);min-width:42px}
+
+/* Flat Underline Studio Deck Tabs */
+.deck-tabs{display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:var(--surface)}
+.deck-tabs::-webkit-scrollbar{display:none}
+.deck-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--dim);padding:11px 12px;font:600 12.5px var(--font);cursor:pointer;white-space:nowrap;transition:.15s}
+.deck-tabs button:hover{color:#fff}
+.deck-tabs button.active{color:#fff;border-bottom-color:#fafafa}
+.deck-body{padding:16px 18px}
+.stem-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:8px;background:var(--field);border:1px solid var(--line);font-size:13px}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.dl-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;text-align:left;transition:.15s}
+.dl-card:hover:not(:disabled){border-color:var(--line-3);background:var(--surface-2)}
+.dl-card:disabled{opacity:.45;cursor:wait}
+.dl-card b{font-size:13px;font-weight:600}
+.dl-card small{font-size:11px;color:var(--dim)}
+.dl-card.featured{border-color:var(--line-2)}
+
+/* Rekordbox / Spotify / Apple Music Collection Crate */
+.crate-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.crate-header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.crate-header-left{display:flex;align-items:center;gap:10px}
+.crate-header h2{margin:0;font:600 16px var(--font-display);color:#fff}
+.crate-search{width:230px;max-width:100%;padding:7px 11px !important;font-size:13px !important;border-radius:8px !important}
+.crate-cols{display:grid;grid-template-columns:40px minmax(180px,1.8fr) 74px 92px 66px 108px;gap:10px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);background:#0c0c0f;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+@media(max-width:680px){.crate-cols{grid-template-columns:36px 1fr 70px 92px}.crate-cols .col-key,.crate-cols .col-dur{display:none}}
+.lib-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lib-list li{display:grid;grid-template-columns:40px minmax(180px,1.8fr) 74px 92px 66px 108px;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s;font-size:13.5px}
+.lib-list li:last-child{border-bottom:0}
+.lib-list li:hover{background:rgba(255,255,255,.04)}
+.lib-list li.active{background:rgba(16,185,129,.08)}
+@media(max-width:680px){.lib-list li{grid-template-columns:36px 1fr 70px 92px}.lib-list .col-key,.lib-list .col-dur{display:none}}
+.lib-play-idx{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);background:var(--field);color:#fff;display:grid;place-items:center;font:600 11px var(--mono);cursor:pointer;transition:.12s}
+.lib-list li:hover .lib-play-idx,.lib-list li.active .lib-play-idx{background:#fafafa;color:#09090b;border-color:#fafafa}
+.lib-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.lib-title{font-weight:600;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px}
+.lib-list li.active .lib-title{color:var(--mint)}
+.lib-sub{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-mono{font:500 12px var(--mono);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.lib-key-pill{display:inline-block;padding:2px 7px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);font:500 11.5px var(--mono);color:#e4e4e7}
+.lib-badge{font:600 10.5px var(--mono);padding:2px 7px;border-radius:5px;background:rgba(16,185,129,.14);color:#34d399;border:1px solid rgba(16,185,129,.28)}
+.lib-actions{display:flex;gap:5px;justify-content:flex-end;align-items:center}
+.lib-actions button{padding:5px 8px;font-size:12px;border-radius:6px}
+.crate-empty{padding:44px 20px;text-align:center;color:var(--dim);font-size:13.5px}
+.crate-empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
 </style></head>
 <body data-page="music">
 <header class="topbar"><div class="topbar-in">
 {{NAV}}
 </div></header>
-<main class="wrap">
-<div class="music-shell">
-  <section class="hero" style="padding-bottom:0">
-    <span class="eyebrow"><span class="dot"></span>Voxa Audio Lab · ACE-Step 1.5 XL</span>
-    <h1 class="display sm">Make studio music <span class="grad-text">in seconds.</span></h1>
-    <p class="lead">Describe a song, podcast jingle, or remix below. Powered by ACE-Step 1.5 XL on dedicated L4 GPUs — with line repainting, 12-stem splitting, and Vocal → Band built in.</p>
-    <div class="credit-bar">
+<main class="wrap music-wide">
+  <div class="music-topbar">
+    <div class="music-topbar-left">
+      <h1>Music Crate &amp; Forge</h1>
+      <span class="credit-pill" id="credit-pill">Loading credits…</span>
+      <span class="engine-pill" id="engine-badge">ACE-Step 1.5 XL · ElevenLabs v2.5</span>
+    </div>
+    <div class="row">
+      <button class="small" type="button" id="auth-open-btn" hidden>Sign in · 4 Free Credits</button>
+      <button class="small" type="button" id="portal-btn" hidden>Manage plan</button>
+      <button class="small" type="button" id="logout-btn" hidden>Sign out</button>
+      <button class="small accent" type="button" id="topup-btn">+ 120 Credits ($3)</button>
+      <a class="small" href="/pricing" style="text-decoration:none">Pricing</a>
+    </div>
+  </div>
+
+  <dialog id="auth-modal" style="border:1px solid var(--line-2);border-radius:14px;background:#111114;color:var(--ink);padding:22px;max-width:400px;width:92vw;box-shadow:0 24px 80px rgba(0,0,0,.85)">
+    <form id="auth-form" class="stack" method="dialog">
+      <div class="row" style="justify-content:space-between">
+        <h3 id="auth-title" style="margin:0">Sign in to Voxa Forge</h3>
+        <button class="small" type="button" id="auth-close-btn">✕</button>
+      </div>
+      <p class="dim" style="margin:0;font-size:13px">Needed for cloud GPU music generation &amp; shared credits across web and desktop.</p>
       <div class="row">
-        <span class="credit-pill" id="credit-pill">Loading credits…</span>
-        <span class="dim" id="engine-badge" style="font-size:12.5px">Checking ACE-Step 1.5 XL…</span>
+        <button class="chip active" type="button" id="tab-register">Create Free Account (4 cr)</button>
+        <button class="chip" type="button" id="tab-login">Sign In</button>
       </div>
-      <div class="row">
-        <button class="small" type="button" id="auth-open-btn" hidden>Sign in · 4 Free Credits</button>
-        <button class="small" type="button" id="portal-btn" hidden>Manage plan</button>
-        <button class="small" type="button" id="logout-btn" hidden>Sign out</button>
-        <button class="small" type="button" id="topup-btn">+ 120 Credits ($3)</button>
-        <a class="small" href="/pricing" style="text-decoration:none">Pricing</a>
-      </div>
-    </div>
-    <dialog id="auth-modal" style="border:1px solid var(--line);border-radius:18px;background:#0d0a1c;color:var(--ink);padding:20px;max-width:400px;width:92vw;box-shadow:0 24px 80px rgba(0,0,0,.75)">
-      <form id="auth-form" class="stack" method="dialog">
-        <div class="row" style="justify-content:space-between">
-          <h3 id="auth-title" style="margin:0">Sign in to Music Studio</h3>
-          <button class="small" type="button" id="auth-close-btn">✕</button>
-        </div>
-        <p class="dim" style="margin:0;font-size:13px">Only needed for cloud GPU music generation &amp; credits. On-device voices stay 100% free with no account.</p>
-        <div class="row">
-          <button class="chip active" type="button" id="tab-register">Create Free Account (4 cr)</button>
-          <button class="chip" type="button" id="tab-login">Sign In</button>
-        </div>
-        <label>Email<input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
-        <label>Password<input id="auth-pass" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
-        <p class="dim" id="auth-err" style="color:#f87171;margin:0;font-size:12.5px"></p>
-        <button class="primary" type="submit" id="auth-submit-btn">Create Account &amp; Claim 4 Credits</button>
-      </form>
-    </dialog>
-  </section>
+      <label>Email<input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="auth-pass" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <p class="dim" id="auth-err" style="color:var(--bad);margin:0;font-size:12.5px"></p>
+      <button class="primary" type="submit" id="auth-submit-btn">Create Account &amp; Claim 4 Credits</button>
+    </form>
+  </dialog>
 
-  <!-- HERO CREATE MUSIC CARD (FRONT AND CENTER) -->
-  <section class="card composer stack">
-    <div class="composer-head">
-      <h2>Create Music</h2>
-      <span class="dim" style="font-size:13px">1 credit = full 48 kHz stereo XL track</span>
-    </div>
-
-    <div class="mode-tabs" role="tablist" aria-label="Music Studio modes">
-      <button type="button" class="active" data-mode="text2music">🎵 Song</button>
-      <button type="button" data-mode="soundtrack">🎙 Podcast / Jingle</button>
-      <button type="button" data-mode="cover">🔁 Remix / Cover</button>
-      <button type="button" data-mode="complete">🎸 Voice → Band</button>
-    </div>
-
-    <!-- MODE 1: SONG STUDIO -->
-    <div class="stack mode-pane" id="pane-text2music">
-      <div class="prompt-hero">
-        <label for="caption">1. Describe the sound, vibe &amp; genre</label>
-        <textarea id="caption" rows="4" maxlength="2048" placeholder="e.g. Modern melodic deep house, 124 BPM in F minor, warm Rhodes piano, deep sub-bass, soulful female vocal…"></textarea>
-        <div class="starters">
-          <span class="dim" style="font-size:11.5px">Quick templates:</span>
-          <button type="button" class="starter" data-starter="cairo">Cairo Synthwave</button>
-          <button type="button" class="starter" data-starter="arabic_pop">Modern Arabic Pop</button>
-          <button type="button" class="starter" data-starter="indie">Dreamy Indie Alt</button>
-          <button type="button" class="starter" data-starter="lofi">Lo-Fi Chill Beat</button>
-        </div>
+  <div class="studio-workspace">
+    <!-- LEFT DOCK: PRECISION COMPOSER -->
+    <aside class="composer-dock">
+      <div class="dock-head">
+        <h2>New Generation</h2>
+        <span>48 kHz Stereo</span>
       </div>
 
-      <!-- PROMINENT ALWAYS-VISIBLE STUDIO SETTINGS (VOCAL, DURATION, LANGUAGE, QUALITY, TITLE) -->
-      <div class="studio-controls">
-        <div class="studio-controls-head">
-          <strong>2. Vocal, Length &amp; Sound Settings</strong>
-          <label style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--ink);font-size:13.5px;margin:0;cursor:pointer">
-            <input id="instrumental" type="checkbox"> Instrumental only (no vocals)
-          </label>
-        </div>
-        <div class="field-grid">
-          <label id="vocal-preset-wrap">Singer / Vocal Style
-            <select id="vocal-preset"></select>
-          </label>
-          <label id="vocal-lang-wrap">Vocal Language
-            <select id="vocal-lang">
-              <option value="en" selected>English</option>
-              <option value="ar">Arabic / Masry</option>
-              <option value="es">Spanish</option>
-              <option value="fr">French</option>
-              <option value="de">German</option>
-              <option value="ja">Japanese</option>
-              <option value="zh">Chinese</option>
-              <option value="ko">Korean</option>
-              <option value="hi">Hindi</option>
-            </select>
-          </label>
-          <label>Length (Seconds)
-            <input id="duration" type="number" min="10" max="600" value="90">
-            <div class="dur-pills" id="dur-pills">
-              <button type="button" class="dur-pill" data-dur="30">30s</button>
-              <button type="button" class="dur-pill" data-dur="60">60s</button>
-              <button type="button" class="dur-pill active" data-dur="90">90s</button>
-              <button type="button" class="dur-pill" data-dur="120">2m</button>
-              <button type="button" class="dur-pill" data-dur="180">3m</button>
-            </div>
-          </label>
-          <label>Audio Quality / Engine
-            <select id="quality">
-              <option value="fast" selected>Fast XL Turbo (1 cr · Electronic/Club)</option>
-              <option value="hd">HD Master SFT (2 cr · High Detail)</option>
-              <option value="pro">Studio Pro · ElevenLabs v2.5 (3 cr · All Genres)</option>
-            </select>
-          </label>
-          <label>Locked BPM (Optional)
-            <input id="bpm" type="number" min="30" max="300" placeholder="Auto (e.g. 124)">
-          </label>
-          <label>Locked Key / Scale
-            <input id="keyscale" type="text" placeholder="Auto (e.g. F minor)">
-          </label>
-        </div>
-        <label>Song Title <span class="dim" style="text-transform:none;letter-spacing:0;font-weight:500">(optional — leave blank for a unique auto-generated name)</span>
-          <input id="song-title" type="text" maxlength="80" placeholder="Auto-generated unique title if left blank…">
-        </label>
+      <div class="mode-tabs" role="tablist" aria-label="Music Studio modes">
+        <button type="button" class="active" data-mode="text2music">Song</button>
+        <button type="button" data-mode="soundtrack">Score</button>
+        <button type="button" data-mode="cover">Remix</button>
+        <button type="button" data-mode="complete">Voice→Band</button>
       </div>
 
-      <div class="stack" id="lyrics-wrap">
-        <div class="row" style="justify-content:space-between">
-          <label for="lyrics" style="margin:0">3. Lyrics <span class="dim" style="text-transform:none;letter-spacing:0;font-weight:500">(optional — or let AI write them)</span></label>
-          <button class="small" type="button" id="draft-btn" style="border-color:rgba(167,139,250,.55);background:rgba(139,92,246,.2);color:#fff">✨ Auto-Write Lyrics (Free)</button>
+      <!-- MODE 1: SONG -->
+      <div class="stack mode-pane" id="pane-text2music">
+        <div class="prompt-hero">
+          <label for="caption">Prompt &amp; Direction</label>
+          <textarea id="caption" rows="3" maxlength="2048" placeholder="Melodic deep house, 124 BPM in F minor, warm Rhodes piano, deep sub-bass, soulful female vocal…"></textarea>
+          <div class="starters">
+            <button type="button" class="starter" data-starter="cairo">Cairo Synthwave</button>
+            <button type="button" class="starter" data-starter="arabic_pop">Arabic Pop</button>
+            <button type="button" class="starter" data-starter="indie">Indie Alt</button>
+            <button type="button" class="starter" data-starter="lofi">Lo-Fi Beat</button>
+          </div>
         </div>
-        <div class="chips" id="section-chips">
-          <button type="button" class="chip" data-tag="Intro">+ Intro</button>
-          <button type="button" class="chip" data-tag="Verse">+ Verse</button>
-          <button type="button" class="chip" data-tag="Chorus">+ Chorus</button>
-          <button type="button" class="chip" data-tag="Bridge">+ Bridge</button>
-          <button type="button" class="chip" data-tag="Outro">+ Outro</button>
-        </div>
-        <textarea id="lyrics" rows="5" maxlength="6000" placeholder="[Verse 1]&#10;Write your own lyrics here, or click ✨ Auto-Write Lyrics above…"></textarea>
-      </div>
 
-      <details class="drawer">
-        <summary>Advanced: Time Sig, Seed &amp; Reference Audio</summary>
-        <div class="stack">
+        <div class="studio-controls">
+          <div class="studio-controls-head">
+            <strong>Parameters</strong>
+            <label style="flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;color:var(--ink-2);font-size:12px;margin:0;cursor:pointer">
+              <input id="instrumental" type="checkbox"> Instrumental
+            </label>
+          </div>
           <div class="field-grid">
-            <label>Time Sig
-              <select id="timesig">
-                <option value="4/4" selected>4/4</option>
-                <option value="3/4">3/4</option>
-                <option value="6/8">6/8</option>
-                <option value="2/4">2/4</option>
+            <label id="vocal-preset-wrap">Vocal Style
+              <select id="vocal-preset"></select>
+            </label>
+            <label id="vocal-lang-wrap">Language
+              <select id="vocal-lang">
+                <option value="en" selected>English</option>
+                <option value="ar">Arabic / Masry</option>
+                <option value="es">Spanish</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ja">Japanese</option>
+                <option value="zh">Chinese</option>
+                <option value="ko">Korean</option>
+                <option value="hi">Hindi</option>
               </select>
             </label>
-            <label>Seed (-1 random)<input id="seed" type="number" value="-1"></label>
+            <label>Length (s)
+              <input id="duration" type="number" min="10" max="600" value="90">
+              <div class="dur-pills" id="dur-pills">
+                <button type="button" class="dur-pill" data-dur="30">30s</button>
+                <button type="button" class="dur-pill" data-dur="60">60s</button>
+                <button type="button" class="dur-pill active" data-dur="90">90s</button>
+                <button type="button" class="dur-pill" data-dur="120">2m</button>
+                <button type="button" class="dur-pill" data-dur="180">3m</button>
+              </div>
+            </label>
+            <label>Engine
+              <select id="quality">
+                <option value="fast" selected>ACE XL Turbo (1 cr)</option>
+                <option value="hd">ACE HD SFT (2 cr)</option>
+                <option value="pro">ElevenLabs Pro (3 cr)</option>
+              </select>
+            </label>
+            <label>Locked BPM
+              <input id="bpm" type="number" min="30" max="300" placeholder="Auto (124)">
+            </label>
+            <label>Locked Key
+              <input id="keyscale" type="text" placeholder="Auto (F minor)">
+            </label>
           </div>
-          <label>Optional Vocal / Style Reference Audio (WAV/MP3)
-            <input id="ref-audio" type="file" accept="audio/*">
+          <label>Track Title
+            <input id="song-title" type="text" maxlength="80" placeholder="Auto-generated if blank">
           </label>
         </div>
-      </details>
-    </div>
 
-    <!-- MODE 2: SOUNDTRACK & JINGLE ENGINE -->
-    <div class="stack mode-pane" id="pane-soundtrack" hidden>
-      <div class="preset-cards" id="soundtrack-presets"></div>
-      <div class="prompt-hero">
-        <label for="st-caption">Customize the soundtrack direction</label>
-        <textarea id="st-caption" rows="2" maxlength="2048" placeholder="Adjust the mood, instruments, or tempo..."></textarea>
+        <div class="stack" id="lyrics-wrap">
+          <div class="row" style="justify-content:space-between">
+            <label for="lyrics" style="margin:0">Lyrics</label>
+            <button class="small" type="button" id="draft-btn">Auto-Write Lyrics</button>
+          </div>
+          <div class="chips" id="section-chips">
+            <button type="button" class="chip" data-tag="Intro">+ Intro</button>
+            <button type="button" class="chip" data-tag="Verse">+ Verse</button>
+            <button type="button" class="chip" data-tag="Chorus">+ Chorus</button>
+            <button type="button" class="chip" data-tag="Bridge">+ Bridge</button>
+            <button type="button" class="chip" data-tag="Outro">+ Outro</button>
+          </div>
+          <textarea id="lyrics" rows="4" maxlength="6000" placeholder="[Verse 1]&#10;Write lyrics or click Auto-Write…"></textarea>
+        </div>
+
+        <details class="drawer">
+          <summary>Advanced · Time Sig, Seed, Reference</summary>
+          <div class="stack">
+            <div class="field-grid">
+              <label>Time Sig
+                <select id="timesig">
+                  <option value="4/4" selected>4/4</option>
+                  <option value="3/4">3/4</option>
+                  <option value="6/8">6/8</option>
+                  <option value="2/4">2/4</option>
+                </select>
+              </label>
+              <label>Seed (-1 rnd)<input id="seed" type="number" value="-1"></label>
+            </div>
+            <label>Reference Audio
+              <input id="ref-audio" type="file" accept="audio/*">
+            </label>
+          </div>
+        </details>
       </div>
-      <div class="field-grid">
-        <label>Duration (sec)<input id="st-duration" type="number" min="10" max="600" value="60"></label>
-        <label>Fade Out (sec)<input id="st-fade" type="number" min="0" max="6" step="0.5" value="0"></label>
-        <label style="justify-content:flex-end">
-          <span style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--ink)">
-            <input id="st-loop" type="checkbox" checked> Seamless Loop Crossfade
-          </span>
+
+      <!-- MODE 2: SOUNDTRACK -->
+      <div class="stack mode-pane" id="pane-soundtrack" hidden>
+        <div class="preset-cards" id="soundtrack-presets"></div>
+        <div class="prompt-hero">
+          <label for="st-caption">Direction</label>
+          <textarea id="st-caption" rows="2" maxlength="2048" placeholder="Adjust mood, instruments, or tempo…"></textarea>
+        </div>
+        <div class="field-grid">
+          <label>Duration (s)<input id="st-duration" type="number" min="10" max="600" value="60"></label>
+          <label>Fade Out (s)<input id="st-fade" type="number" min="0" max="6" step="0.5" value="0"></label>
+        </div>
+        <label style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--ink-2)">
+          <input id="st-loop" type="checkbox" checked> Seamless Loop Crossfade
         </label>
       </div>
-    </div>
 
-    <!-- MODE 3: REMIX & COVER -->
-    <div class="stack mode-pane" id="pane-cover" hidden>
-      <label>Source Audio (upload a track or reuse your latest generated track)
-        <input id="cover-file" type="file" accept="audio/*">
-      </label>
-      <div class="row">
-        <button class="small" type="button" id="analyze-btn">🔍 Analyze BPM / Key / Lyrics (Free)</button>
-        <span class="dim" id="analyze-status" style="font-size:12.5px"></span>
-      </div>
-      <div class="prompt-hero">
-        <label for="cover-caption">Target Style / Genre</label>
-        <textarea id="cover-caption" rows="2" maxlength="2048" placeholder="reimagine as 1980s Tokyo city-pop with slap bass and bright brass"></textarea>
-      </div>
-      <label>Structure Lock (<span id="cover-lock-val">0.75</span>)
-        <input id="cover-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.75">
-      </label>
-      <label>Optional Rewritten Lyrics
-        <textarea id="cover-lyrics" rows="4" placeholder="Leave blank to keep original melody/lyrics, or type new lyrics..."></textarea>
-      </label>
-    </div>
-
-    <!-- MODE 4: VOICE -> BAND (XL-BASE) -->
-    <div class="stack mode-pane" id="pane-complete" hidden>
-      <p class="dim" style="font-size:13.5px;margin:0">Powered by <b>ACE-Step 1.5 XL Base</b> (<code>complete</code>): record a vocal hook or upload a Voxa / Zonos Studio voice clip, and we build a full studio band around it.</p>
-      <div class="row">
-        <button class="small" type="button" id="mic-btn">🎙 Record Vocal Hook</button>
-        <input id="complete-file" type="file" accept="audio/*" style="flex:1">
-      </div>
-      <span class="dim" id="mic-status" style="font-size:12.5px"></span>
-      <label>Backing Instruments to Add</label>
-      <div class="chips" id="complete-tracks">
-        <button type="button" class="chip active" data-inst="drums">drums</button>
-        <button type="button" class="chip active" data-inst="bass">bass</button>
-        <button type="button" class="chip active" data-inst="guitar">guitar</button>
-        <button type="button" class="chip active" data-inst="keyboard">keyboard</button>
-        <button type="button" class="chip" data-inst="strings">strings</button>
-        <button type="button" class="chip" data-inst="synth">synth</button>
-        <button type="button" class="chip" data-inst="brass">brass</button>
-        <button type="button" class="chip" data-inst="percussion">percussion</button>
-      </div>
-      <div class="prompt-hero">
-        <label for="complete-caption">Arrangement Style</label>
-        <textarea id="complete-caption" rows="2" placeholder="warm neo-soul live band arrangement, lush Rhodes and tight pocket drums"></textarea>
-      </div>
-    </div>
-
-    <!-- PRE-FLIGHT COMPILER & PRIMARY GENERATE CTA -->
-    <div class="preflight" id="preflight-box">
-      <div id="preflight-route">Engine: <b>acestep-v15-xl-turbo</b> · Cost: <b>1 credit</b></div>
-      <div id="preflight-notes"></div>
-    </div>
-
-    <button class="primary create-cta" type="button" id="generate-btn">✨ Generate Music (1 credit)</button>
-    <div id="gen-progress" hidden style="padding:14px 16px;border-radius:14px;border:1px solid rgba(167,139,250,.45);background:rgba(139,92,246,.12);display:flex;flex-direction:column;gap:10px">
-      <div class="row" style="justify-content:space-between">
-        <div class="row" style="gap:10px">
-          <div class="wave live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <strong id="gen-stage" style="font-size:14px;color:#fff">Connecting to Modal L4 GPU…</strong>
+      <!-- MODE 3: REMIX -->
+      <div class="stack mode-pane" id="pane-cover" hidden>
+        <label>Source Audio<input id="cover-file" type="file" accept="audio/*"></label>
+        <div class="row">
+          <button class="small" type="button" id="analyze-btn">Analyze BPM / Key / Lyrics</button>
+          <span class="dim" id="analyze-status" style="font-size:12px"></span>
         </div>
-        <span id="gen-timer" style="font-family:monospace;font-size:13px;color:#c4b5fd;font-weight:700">0:00</span>
-      </div>
-      <div style="height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden">
-        <div id="gen-bar" style="height:100%;width:12%;border-radius:99px;background:var(--grad);transition:width .4s ease"></div>
-      </div>
-      <span id="gen-hint" class="dim" style="font-size:12px">First track after idle warms up ACE-Step 1.5 XL on L4 GPU (~15–35s). Credits are auto-refunded if anything fails.</span>
-    </div>
-    <p class="status" id="gen-status" role="status" style="margin:0;text-align:center"></p>
-  </section>
-
-  <!-- STUDIO STAGE & PRODUCTION DECK (OPENS FOR ANY GENERATED OR SELECTED LIBRARY TRACK) -->
-  <section class="card stack" id="stage-card" hidden>
-    <div class="card-head" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
-      <div>
-        <div class="row" style="gap:8px">
-          <h2 id="track-title" style="margin:0">Your Track</h2>
-          <span class="lib-badge" id="dpr100-pill" hidden>DPR-100</span>
-          <button class="small" type="button" id="rename-track-btn" title="Rename this track" style="padding:4px 9px;font-size:12px">✎ Rename</button>
+        <div class="prompt-hero">
+          <label for="cover-caption">Target Style</label>
+          <textarea id="cover-caption" rows="2" maxlength="2048" placeholder="1980s Tokyo city-pop with slap bass and bright brass"></textarea>
         </div>
-        <p class="sub" id="track-meta"></p>
+        <label>Structure Lock (<span id="cover-lock-val">0.75</span>)
+          <input id="cover-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.75">
+        </label>
+        <label>Optional Rewritten Lyrics
+          <textarea id="cover-lyrics" rows="3" placeholder="Leave blank to keep original melody/lyrics…"></textarea>
+        </label>
       </div>
-      <div class="row">
-        <button class="primary" type="button" id="play-btn" style="flex:0 0 auto;padding:9px 18px">▶ Play</button>
-        <button class="small" type="button" id="quick-dl-btn">⬇ Download</button>
-        <button class="small" type="button" id="duck-btn" title="Test how a podcast host voice sounds over this music">🎙 Ducking</button>
+
+      <!-- MODE 4: VOICE -> BAND -->
+      <div class="stack mode-pane" id="pane-complete" hidden>
+        <p class="dim" style="font-size:12.5px;margin:0">Record a vocal hook or upload a clip — ACE-Step XL Base builds a full band around it.</p>
+        <div class="row">
+          <button class="small" type="button" id="mic-btn">Record Vocal</button>
+          <input id="complete-file" type="file" accept="audio/*" style="flex:1">
+        </div>
+        <span class="dim" id="mic-status" style="font-size:12px"></span>
+        <label>Backing Instruments</label>
+        <div class="chips" id="complete-tracks">
+          <button type="button" class="chip active" data-inst="drums">drums</button>
+          <button type="button" class="chip active" data-inst="bass">bass</button>
+          <button type="button" class="chip active" data-inst="guitar">guitar</button>
+          <button type="button" class="chip active" data-inst="keyboard">keyboard</button>
+          <button type="button" class="chip" data-inst="strings">strings</button>
+          <button type="button" class="chip" data-inst="synth">synth</button>
+          <button type="button" class="chip" data-inst="brass">brass</button>
+          <button type="button" class="chip" data-inst="percussion">percussion</button>
+        </div>
+        <div class="prompt-hero">
+          <label for="complete-caption">Arrangement Style</label>
+          <textarea id="complete-caption" rows="2" placeholder="Warm neo-soul live band arrangement, lush Rhodes and tight drums"></textarea>
+        </div>
       </div>
-    </div>
 
-    <div class="stage-wave" id="wave-wrap" title="Click to seek · Drag to select region for Repaint or Add Layer">
-      <canvas id="wave-canvas" width="760" height="110"></canvas>
-    </div>
-    <div class="stage-meta">
-      <span id="time-readout">0:00 / 0:00</span>
-      <span id="region-readout">Region: Full track (drag waveform or click a lyric line)</span>
-    </div>
-
-    <audio id="audio-el" hidden crossorigin="anonymous"></audio>
-
-    <div class="lrc-box" id="lrc-box" aria-label="Synced lyrics" hidden></div>
-
-    <!-- PRODUCTION DECK (ALL OPTIONS FOR THE OPENED / SELECTED TRACK) -->
-    <div class="deck-tabs" role="tablist" aria-label="Track options">
-      <button type="button" class="active" data-deck="export">⬇ Download (All Formats)</button>
-      <button type="button" data-deck="remix">🔁 Remix / Cover</button>
-      <button type="button" data-deck="repaint">✂️ Edit / Repaint Part</button>
-      <button type="button" data-deck="lego">🎸 Add Layer (Lego)</button>
-      <button type="button" data-deck="stems">🎛 12-Stem Mixer</button>
-    </div>
-
-    <!-- DECK 1: DOWNLOAD IN ALL FORMATS & VOXA LIBRARY -->
-    <div class="stack deck-pane" id="deck-export">
-      <div class="dl-grid" id="dl-format-grid">
-        <button class="dl-card featured" type="button" data-dl-fmt="wav">
-          <b>⬇ WAV (16-bit)</b>
-          <small>48 kHz Stereo Studio Master · Instant</small>
-        </button>
-        <button class="dl-card featured" type="button" data-dl-fmt="mp3">
-          <b>⬇ MP3 (320 kbps)</b>
-          <small>Best Universal Quality · Phone &amp; Share</small>
-        </button>
-        <button class="dl-card" type="button" data-dl-fmt="mp3_192">
-          <b>⬇ MP3 (192 kbps)</b>
-          <small>Compact · Fast Social &amp; Messaging</small>
-        </button>
-        <button class="dl-card" type="button" data-dl-fmt="flac">
-          <b>⬇ FLAC (Lossless)</b>
-          <small>Studio Lossless · Smaller File</small>
-        </button>
-        <button class="dl-card" type="button" data-dl-fmt="wav24">
-          <b>⬇ WAV (24-bit)</b>
-          <small>48 kHz Mastering &amp; DAW Ready</small>
-        </button>
-        <button class="dl-card" type="button" data-dl-fmt="ogg">
-          <b>⬇ OGG (Opus)</b>
-          <small>Web, Podcasts &amp; Game Engines</small>
-        </button>
-        <button class="dl-card" type="button" data-dl-fmt="aiff">
-          <b>⬇ AIFF (Apple)</b>
-          <small>Uncompressed · Logic Pro &amp; Final Cut</small>
-        </button>
-        <button class="dl-card" type="button" id="dl-lrc-btn">
-          <b>⬇ Lyrics (.LRC)</b>
-          <small>Time-Synced Karaoke / Subtitles</small>
-        </button>
-        <button class="dl-card featured" type="button" id="dl-dawproject-btn">
-          <b>🎛 DAW Session (.dawproject)</b>
-          <small>Universal Multi-Track · Bitwig / Studio One / Voxa Forge</small>
-        </button>
+      <div class="preflight" id="preflight-box">
+        <div id="preflight-route">Engine: <b>acestep-v15-xl-turbo</b> · Cost: <b>1 credit</b></div>
+        <div id="preflight-notes"></div>
       </div>
-      <div class="row">
-        <button class="small" type="button" id="open-forge-btn" style="border-color:rgba(52,211,153,.55);background:rgba(16,185,129,.16);color:#a7f3d0">⚡ Open in Voxa Forge → Ableton</button>
-        <button class="small" type="button" id="video-btn">🎬 Export Lyric Video (.webm · 0 cr)</button>
-        <button class="primary" type="button" id="send-voxa-btn">★ Pin as Voxa Soundtrack (Podcasts / Books / Shows)</button>
-      </div>
-      <p class="dim" id="export-status" style="font-size:12.5px;margin:0"></p>
-    </div>
 
-    <!-- DECK 2: REMIX / COVER SELECTED TRACK -->
-    <div class="stack deck-pane" id="deck-remix" hidden>
-      <p class="dim" style="font-size:12.5px;margin:0">Reimagine this opened track in a brand-new genre, mood, or vocal style while keeping its melody and groove. The new remix is saved straight to your library.</p>
-      <label>Target Remix Style / Genre
-        <textarea id="tr-remix-caption" rows="2" maxlength="2048" placeholder="e.g. transform into a moody 1980s synthwave remix with gated drums and lush analog bass"></textarea>
-      </label>
-      <label>Structure Lock (<span id="tr-remix-lock-val">0.70</span> — higher keeps more of the original melody)
-        <input id="tr-remix-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.70">
-      </label>
-      <label>Optional Rewritten Lyrics (leave blank to keep original)
-        <textarea id="tr-remix-lyrics" rows="3" placeholder="Optional new lyrics for the remix…"></textarea>
-      </label>
-      <button class="primary" type="button" id="tr-remix-run-btn">🔁 Remix Opened Track (1 cr)</button>
-    </div>
+      <button class="primary create-cta" type="button" id="generate-btn">Generate Track (1 credit)</button>
+      <div id="gen-progress" hidden style="padding:12px;border-radius:10px;border:1px solid var(--line-2);background:var(--field);display:flex;flex-direction:column;gap:8px">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:8px">
+            <div class="wave live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <strong id="gen-stage" style="font-size:13px;color:#fff">Connecting to GPU…</strong>
+          </div>
+          <span id="gen-timer" style="font:600 12px var(--mono);color:var(--mint)">0:00</span>
+        </div>
+        <div class="bar"><i id="gen-bar" style="width:12%"></i></div>
+        <span id="gen-hint" class="dim" style="font-size:11.5px">Warm-up ~15–35s. Credits auto-refund on error.</span>
+      </div>
+      <p class="status" id="gen-status" role="status" style="margin:0;text-align:center"></p>
+    </aside>
 
-    <!-- DECK 3: EDIT / REPAINT PART OF SELECTED TRACK -->
-    <div class="stack deck-pane" id="deck-repaint" hidden>
-      <p class="dim" style="font-size:12.5px;margin:0">Drag across the waveform above (or click any lyric line) to pick the exact section you want to fix, rewrite, or extend.</p>
-      <div class="field-grid">
-        <label>Start (sec)<input id="rp-start" type="number" step="0.5" min="0" value="0"></label>
-        <label>End (sec, -1 = end)<input id="rp-end" type="number" step="0.5" min="-1" value="6"></label>
-      </div>
-      <label>Updated Lyrics or Style for Selected Region
-        <textarea id="rp-lyrics" rows="2" placeholder="Type replacement line or style direction, or leave blank to re-roll instrumentation..."></textarea>
-      </label>
-      <div class="row">
-        <button class="small" type="button" id="rp-extend-btn">Set to Extend Ending (-1)</button>
-        <button class="primary" type="button" id="rp-run-btn">✂️ Repaint Selected Region (1 cr)</button>
-      </div>
-    </div>
+    <!-- RIGHT WORKSPACE: REKORDBOX PERFORMANCE DECK + TRACK CRATE -->
+    <div class="library-main">
+      <section class="deck-panel" id="stage-card" hidden>
+        <div class="deck-top">
+          <div class="deck-identity">
+            <div class="deck-art" id="deck-art">VX</div>
+            <div class="deck-info">
+              <div class="deck-title-row">
+                <h2 id="track-title">Your Track</h2>
+                <span class="lib-badge" id="dpr100-pill" hidden>DPR-100</span>
+                <button class="small" type="button" id="rename-track-btn" title="Rename track" style="padding:3px 8px;font-size:11.5px">Rename</button>
+              </div>
+              <p class="sub" id="track-meta"></p>
+            </div>
+          </div>
+          <div class="deck-transport">
+            <button class="play-circle" type="button" id="play-btn">▶ Play</button>
+            <button class="small" type="button" id="quick-dl-btn">Download</button>
+            <button class="small" type="button" id="duck-btn" title="Test voiceover ducking">Ducking</button>
+          </div>
+        </div>
 
-    <!-- DECK 4: ADD INSTRUMENT LAYER (LEGO) -->
-    <div class="stack deck-pane" id="deck-lego" hidden>
-      <p class="dim" style="font-size:12.5px;margin:0">Uses <b>ACE-Step 1.5 XL Base</b> (<code>lego</code>) to overdub one isolated instrument over your selected waveform region.</p>
-      <div class="field-grid">
-        <label>Instrument Layer<select id="lego-track"></select></label>
-        <label>Style Note<input id="lego-caption" type="text" placeholder="e.g. soaring emotional violin solo"></label>
-      </div>
-      <button class="primary" type="button" id="lego-run-btn">🎸 Add Instrument Layer (2 cr)</button>
-    </div>
+        <div class="stage-wave" id="wave-wrap" title="Click to seek · Drag to select region">
+          <canvas id="wave-canvas" width="900" height="112"></canvas>
+        </div>
+        <div class="stage-meta">
+          <span id="time-readout">0:00 / 0:00</span>
+          <span id="region-readout">Full track · drag waveform to select region</span>
+        </div>
 
-    <!-- DECK 5: 12-STEM SPLITTER & MIXER -->
-    <div class="stack deck-pane" id="deck-stems" hidden>
-      <div class="row">
-        <select id="extract-track" style="flex:1"></select>
-        <button class="small" type="button" id="extract-one-btn">Extract 1 Stem (2 cr)</button>
-        <button class="primary" type="button" id="extract-pack-btn">🎛 6-Stem Studio Pack ZIP (4 cr)</button>
-      </div>
-      <div class="stack" id="stems-list">
-        <p class="dim" style="font-size:13px;margin:0">Extract any of the 12 ACE-Step stems or a full 6-stem pack to solo/mute layers and download a ZIP.</p>
-      </div>
-    </div>
+        <audio id="audio-el" hidden crossorigin="anonymous"></audio>
+        <div class="lrc-box" id="lrc-box" aria-label="Synced lyrics" hidden></div>
 
-    <p class="status" id="deck-status" role="status" style="margin:0"></p>
-  </section>
+        <div class="deck-tabs" role="tablist" aria-label="Track tools">
+          <button type="button" class="active" data-deck="export">Export &amp; DAW</button>
+          <button type="button" data-deck="remix">Remix</button>
+          <button type="button" data-deck="repaint">Repaint</button>
+          <button type="button" data-deck="lego">Add Layer</button>
+          <button type="button" data-deck="stems">12-Stem Mixer</button>
+        </div>
 
-  <!-- LOCAL TRACK LIBRARY (ALWAYS VISIBLE — CLICK ANY SONG TO OPEN ALL OPTIONS) -->
-  <section class="card stack" id="lib-card">
-    <div class="card-head" style="justify-content:space-between;flex-wrap:wrap">
-      <div>
-        <h2>Your Music Library <span class="lib-badge" id="lib-count">0 tracks</span></h2>
-        <p class="sub">Every track you generate is saved here automatically. Click any song to open, play, download in any format, remix, repaint, or split stems.</p>
-      </div>
+        <div class="deck-body">
+          <div class="stack deck-pane" id="deck-export">
+            <div class="dl-grid" id="dl-format-grid">
+              <button class="dl-card featured" type="button" data-dl-fmt="wav"><b>WAV (16-bit)</b><small>48 kHz Stereo Master</small></button>
+              <button class="dl-card featured" type="button" data-dl-fmt="mp3"><b>MP3 (320 kbps)</b><small>Universal High Quality</small></button>
+              <button class="dl-card" type="button" data-dl-fmt="mp3_192"><b>MP3 (192 kbps)</b><small>Compact Share</small></button>
+              <button class="dl-card" type="button" data-dl-fmt="flac"><b>FLAC</b><small>Lossless Archive</small></button>
+              <button class="dl-card" type="button" data-dl-fmt="wav24"><b>WAV (24-bit)</b><small>Mastering Ready</small></button>
+              <button class="dl-card" type="button" data-dl-fmt="ogg"><b>OGG (Opus)</b><small>Web &amp; Games</small></button>
+              <button class="dl-card" type="button" data-dl-fmt="aiff"><b>AIFF</b><small>Logic Pro / macOS</small></button>
+              <button class="dl-card" type="button" id="dl-lrc-btn"><b>Lyrics (.LRC)</b><small>Time-Synced</small></button>
+              <button class="dl-card featured" type="button" id="dl-dawproject-btn"><b>DAW Session (.dawproject)</b><small>Bitwig / Studio One / Forge</small></button>
+            </div>
+            <div class="row">
+              <button class="small" type="button" id="open-forge-btn" style="border-color:rgba(16,185,129,.4);color:#34d399">Open in Voxa Forge → Ableton</button>
+              <button class="small" type="button" id="video-btn">Export Lyric Video (.webm)</button>
+              <button class="primary" type="button" id="send-voxa-btn">Pin as Voxa Soundtrack</button>
+            </div>
+            <p class="dim" id="export-status" style="font-size:12px;margin:0"></p>
+          </div>
+
+          <div class="stack deck-pane" id="deck-remix" hidden>
+            <label>Target Remix Style
+              <textarea id="tr-remix-caption" rows="2" maxlength="2048" placeholder="Moody 1980s synthwave remix with gated drums and analog bass"></textarea>
+            </label>
+            <label>Structure Lock (<span id="tr-remix-lock-val">0.70</span>)
+              <input id="tr-remix-strength" type="range" min="0.1" max="1.0" step="0.05" value="0.70">
+            </label>
+            <label>Optional Rewritten Lyrics
+              <textarea id="tr-remix-lyrics" rows="3" placeholder="Leave blank to keep original…"></textarea>
+            </label>
+            <button class="primary" type="button" id="tr-remix-run-btn">Remix Track (1 cr)</button>
+          </div>
+
+          <div class="stack deck-pane" id="deck-repaint" hidden>
+            <div class="field-grid">
+              <label>Start (s)<input id="rp-start" type="number" step="0.5" min="0" value="0"></label>
+              <label>End (s, -1 = end)<input id="rp-end" type="number" step="0.5" min="-1" value="6"></label>
+            </div>
+            <label>Replacement Direction / Lyrics
+              <textarea id="rp-lyrics" rows="2" placeholder="Replacement line or style note…"></textarea>
+            </label>
+            <div class="row">
+              <button class="small" type="button" id="rp-extend-btn">Extend Ending (-1)</button>
+              <button class="primary" type="button" id="rp-run-btn">Repaint Region (1 cr)</button>
+            </div>
+          </div>
+
+          <div class="stack deck-pane" id="deck-lego" hidden>
+            <div class="field-grid">
+              <label>Instrument Layer<select id="lego-track"></select></label>
+              <label>Style Note<input id="lego-caption" type="text" placeholder="Soaring violin solo"></label>
+            </div>
+            <button class="primary" type="button" id="lego-run-btn">Add Instrument Layer (2 cr)</button>
+          </div>
+
+          <div class="stack deck-pane" id="deck-stems" hidden>
+            <div class="row">
+              <select id="extract-track" style="flex:1"></select>
+              <button class="small" type="button" id="extract-one-btn">Extract 1 Stem (2 cr)</button>
+              <button class="primary" type="button" id="extract-pack-btn">6-Stem Studio Pack ZIP (4 cr)</button>
+            </div>
+            <div class="stack" id="stems-list">
+              <p class="dim" style="font-size:12.5px;margin:0">Extract any of the 12 ACE-Step stems or a full 6-stem studio pack.</p>
+            </div>
+          </div>
+
+          <p class="status" id="deck-status" role="status" style="margin:8px 0 0"></p>
+        </div>
+      </section>
+
+      <!-- REKORDBOX / APPLE MUSIC / SPOTIFY COLLECTION CRATE -->
+      <section class="crate-panel" id="lib-card">
+        <div class="crate-header">
+          <div class="crate-header-left">
+            <h2>Collection</h2>
+            <span class="credit-pill" id="lib-count">0 tracks</span>
+          </div>
+          <input id="lib-search" class="crate-search" type="text" placeholder="Filter by title, key, BPM…" aria-label="Filter collection">
+        </div>
+        <div class="crate-cols" aria-hidden="true">
+          <span>#</span>
+          <span>Title</span>
+          <span>BPM</span>
+          <span class="col-key">Key</span>
+          <span class="col-dur">Time</span>
+          <span style="text-align:right">Actions</span>
+        </div>
+        <div class="crate-empty" id="lib-empty">
+          <b>Your collection is empty</b>
+          Generate a track on the left — every render lands here with BPM, key, waveform, and instant DAW export.
+        </div>
+        <ul class="lib-list" id="lib-list"></ul>
+      </section>
     </div>
-    <p class="dim" id="lib-empty" style="font-size:13.5px;margin:0">No songs in your library yet — generate a track above and it will appear right here.</p>
-    <ul class="lib-list" id="lib-list"></ul>
-  </section>
-</div>
+  </div>
 </main>
 {{FOOTER}}
 <script type="module" src="/music.js?v={{MUSIC_VERSION}}"></script>

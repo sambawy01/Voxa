@@ -561,38 +561,59 @@ async function renderLibrary() {
   const ul = $('lib-list');
   const emptyEl = $('lib-empty');
   const countEl = $('lib-count');
+  const q = ($('lib-search')?.value || '').trim().toLowerCase();
+  const filtered = q
+    ? items.filter(tr =>
+        `${tr.title || ''} ${tr.keyscale || ''} ${tr.bpm || ''} ${tr.caption || ''}`.toLowerCase().includes(q)
+      )
+    : items;
   if (countEl) countEl.textContent = `${items.length} ${items.length === 1 ? 'track' : 'tracks'}`;
   ul.innerHTML = '';
-  if (!items.length) {
+  if (!filtered.length) {
     if (emptyEl) emptyEl.hidden = false;
     return;
   }
   if (emptyEl) emptyEl.hidden = true;
-  items.slice(0, 50).forEach(tr => {
+  filtered.slice(0, 60).forEach((tr, idx) => {
     const isOpen = state.currentTrack && state.currentTrack.id === tr.id;
     const li = document.createElement('li');
     if (isOpen) li.className = 'active';
     const when = tr.savedAt ? new Date(tr.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-    const main = document.createElement('div');
-    main.className = 'lib-main';
-    main.innerHTML = `<div class="lib-title"><span>${tr.title || 'Untitled Track'}</span>${isOpen ? '<span class="lib-badge">Now Open</span>' : ''}${tr.voxaSoundtrack ? '<span class="lib-badge">★ Soundtrack</span>' : ''}</div><div class="dim" style="font-size:12px">${tr.bpm || '—'} BPM · ${tr.keyscale || 'Auto'} · ${formatTime(tr.duration)}${when ? ' · ' + when : ''}</div>`;
-
-    const actions = document.createElement('div');
-    actions.className = 'lib-actions';
 
     const playBtn = document.createElement('button');
-    playBtn.className = 'small';
+    playBtn.className = 'lib-play-idx';
     playBtn.type = 'button';
-    playBtn.textContent = '▶ Play';
+    playBtn.title = 'Play track';
+    playBtn.textContent = isOpen ? '▶' : String(idx + 1).padStart(2, '0');
     playBtn.addEventListener('click', e => {
       e.stopPropagation();
       openLibraryTrack(tr, { autoplay: true });
     });
 
+    const main = document.createElement('div');
+    main.className = 'lib-main';
+    main.innerHTML = `<div class="lib-title"><span>${tr.title || 'Untitled Track'}</span>${isOpen ? '<span class="lib-badge">ACTIVE</span>' : ''}${tr.voxaSoundtrack ? '<span class="lib-badge">PINNED</span>' : ''}</div><div class="lib-sub">${(tr.caption || '').slice(0, 72) || (when || '48 kHz Stereo')}</div>`;
+
+    const bpmCell = document.createElement('span');
+    bpmCell.className = 'lib-mono';
+    bpmCell.textContent = tr.bpm ? `${tr.bpm}` : '—';
+
+    const keyCell = document.createElement('span');
+    keyCell.className = 'col-key';
+    keyCell.innerHTML = `<span class="lib-key-pill">${tr.keyscale || 'Auto'}</span>`;
+
+    const durCell = document.createElement('span');
+    durCell.className = 'lib-mono col-dur';
+    durCell.textContent = formatTime(tr.duration);
+
+    const actions = document.createElement('div');
+    actions.className = 'lib-actions';
+
     const dlBtn = document.createElement('button');
     dlBtn.className = 'small';
     dlBtn.type = 'button';
-    dlBtn.textContent = '⬇ Download';
+    dlBtn.title = 'Export & DAW formats';
+    dlBtn.textContent = 'Export';
     dlBtn.addEventListener('click', e => {
       e.stopPropagation();
       openLibraryTrack(tr, { deck: 'export' });
@@ -601,7 +622,7 @@ async function renderLibrary() {
     const delBtn = document.createElement('button');
     delBtn.className = 'small';
     delBtn.type = 'button';
-    delBtn.title = 'Remove from library';
+    delBtn.title = 'Remove from collection';
     delBtn.textContent = '✕';
     delBtn.addEventListener('click', async e => {
       e.stopPropagation();
@@ -614,8 +635,8 @@ async function renderLibrary() {
       renderLibrary();
     });
 
-    actions.append(playBtn, dlBtn, delBtn);
-    li.append(main, actions);
+    actions.append(dlBtn, delBtn);
+    li.append(playBtn, main, bpmCell, keyCell, durCell, actions);
     li.addEventListener('click', () => openLibraryTrack(tr));
     ul.appendChild(li);
   });
@@ -623,6 +644,8 @@ async function renderLibrary() {
 
 // --- Boot & Event Wiring --------------------------------------------------------------------
 async function init() {
+  const libSearch = $('lib-search');
+  if (libSearch) libSearch.addEventListener('input', renderLibrary);
   // Populate stems selects
   ALL_STEMS.forEach(s => {
     $('lego-track').add(new Option(s, s));

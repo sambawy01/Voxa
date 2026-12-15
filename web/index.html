@@ -5,13 +5,13 @@
 {{HEAD}}<style>
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:center;gap:24px}
 .hero-art{position:relative;height:300px;display:grid;place-items:center}
-.orb{position:absolute;width:250px;height:250px;border-radius:50%;
-  background:conic-gradient(from 0deg,#5e17eb,#a78bfa,#22d3ee,#5e17eb);
-  box-shadow:0 0 90px rgba(94,23,235,.65),0 0 180px rgba(34,211,238,.18);animation:spin 16s linear infinite}
-.orb::after{content:"";position:absolute;inset:7px;border-radius:50%;
-  background:radial-gradient(circle at 35% 28%,#1c1840 0%,#090a16 60%)}
-.orb-ring{position:absolute;width:310px;height:310px;border-radius:50%;border:1px solid rgba(167,139,250,.18);animation:breathe 5s ease-in-out infinite}
-.orb-ring.two{width:370px;height:370px;border-color:rgba(34,211,238,.1);animation-delay:-2.5s}
+.orb{position:absolute;width:230px;height:230px;border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,#1c1c22 0%,#09090b 68%);
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.85)}
+.orb::after{content:"";position:absolute;inset:12px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.06)}
+.orb-ring{position:absolute;width:296px;height:296px;border-radius:50%;border:1px solid rgba(255,255,255,.07)}
+.orb-ring.two{width:356px;height:356px;border-color:rgba(255,255,255,.035)}
 .hero-art .wave{position:relative;z-index:1;height:96px;gap:5px}
 .hero-art .wave i{width:6px}
 @keyframes spin{to{transform:rotate(360deg)}}

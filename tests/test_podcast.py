@@ -352,7 +352,7 @@ class PreviewTest(ts.ServerTestCase):
         self.assertTrue(headers['Content-Type'].startswith('text/javascript'))
         self.assertIn(b'export function attachPreview', js)
         version = server.web_values()['PREVIEW_VERSION'].encode()
-        for path, needles in (('/', [b'id="hear"', b"import('/preview.js')"]),
+        for path, needles in (('/speak', [b'id="hear"', b"import('/preview.js')"]),
                               ('/book', [b'id="hear"', b'/preview.js?v=' + version]),
                               ('/podcast', [b'id="hearA"', b'id="hearB"', b'/preview.js?v=' + version])):
             _, _, page = self.req(path)

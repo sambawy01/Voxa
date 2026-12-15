@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>DPR-100 Benchmark · Voxa Audio Lab</title>
+<meta name="description" content="VOXA DPR-100 v2.3: Open-source 72-song multi-genre DAW Production Readiness benchmark for AI music models, with live test data, Welch t-tests, and playable audio samples.">
+{{HEAD}}<style>
+.bm-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:center;padding:30px 0 18px}
+@media(max-width:860px){.bm-hero{grid-template-columns:1fr}}
+.bm-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.bm-cta a{text-decoration:none;display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:12px;font-weight:700;font-size:14.5px;transition:transform .12s,box-shadow .18s}
+.bm-cta a.primary{background:linear-gradient(135deg,#7c3aed,#22d3ee);color:#090a16;box-shadow:0 8px 28px rgba(94,23,235,.4)}
+.bm-cta a.primary:hover{transform:translateY(-1px);box-shadow:0 12px 34px rgba(34,211,238,.35)}
+.bm-cta a.secondary{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink)}
+.bm-cta a.secondary:hover{background:rgba(255,255,255,.1)}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat-box{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.stat-box b{display:block;font-size:22px;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,#fff,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat-box span{font-size:12px;color:var(--dim)}
+.verdict-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0 26px}
+.verdict-card{padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.verdict-card .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:99px;margin-bottom:8px}
+.tag.win{background:rgba(52,211,153,.14);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+.tag.open{background:rgba(34,211,238,.14);color:#67e8f9;border:1px solid rgba(34,211,238,.35)}
+.tag.warn{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.35)}
+.tag.info{background:rgba(167,139,250,.14);color:#c4b5fd;border:1px solid rgba(167,139,250,.35)}
+.verdict-card h3{margin:0 0 6px;font-size:15.5px}
+.verdict-card p{margin:0;font-size:13px;color:var(--dim);line-height:1.5}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:28px 0 12px}
+.sec-head h2{margin:0;font-size:20px}
+.sec-head p{margin:3px 0 0;font-size:13.5px;color:var(--dim)}
+.mode-toggle{display:inline-flex;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.mode-toggle button{background:none;border:0;color:var(--dim);padding:7px 13px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer}
+.mode-toggle button.active{background:linear-gradient(135deg,#5e17eb,#7c3aed);color:#fff}
+.tbl-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:rgba(10,11,22,.6)}
+table.bm-tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.bm-tbl th,table.bm-tbl td{padding:11px 13px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+table.bm-tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);background:rgba(255,255,255,.03)}
+table.bm-tbl tr:last-child td{border-bottom:0}
+table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
+.score-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-weight:800;font-size:12.5px}
+.score-pill.hi{background:rgba(52,211,153,.14);color:#6ee7b7}
+.score-pill.mid{background:rgba(34,211,238,.14);color:#67e8f9}
+.score-pill.lo{background:rgba(251,191,36,.14);color:#fcd34d}
+.score-pill.bad{background:rgba(248,113,113,.15);color:#fca5a5}
+.bar-bg{width:84px;height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#22d3ee)}
+.samples-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.sample-card{padding:16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sample-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sample-top h3{margin:0;font-size:15px}
+.sample-top .sub{font-size:12px;color:var(--dim);margin-top:2px}
+.sample-metrics{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px}
+.sample-metrics span{padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);color:var(--ink-2)}
+.sample-metrics span.clip{background:rgba(248,113,113,.16);color:#fca5a5;font-weight:700}
+.sample-card audio{width:100%;height:36px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filters select{padding:8px 12px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);font-size:13px}
+.chart-box{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#090a16;margin:16px 0}
+.chart-box img{width:100%;height:auto;display:block}
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0 24px}
+.pillar{padding:15px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.pillar .pts{font-size:12px;font-weight:800;color:#67e8f9;letter-spacing:.04em}
+.pillar h3{margin:4px 0 6px;font-size:15px}
+.pillar p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.5}
+.win-cell{color:#6ee7b7;font-weight:700}
+</style></head>
+<body data-page="benchmark" data-mode="{{MODE}}">
+<header class="topbar"><div class="topbar-in">
+{{NAV}}
+</div></header>
+<main class="wrap">
+  <section class="bm-hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>Open-Source Audio Metrology · v2.3 · 72 Full-Length Songs</span>
+      <h1 class="display" style="margin-top:12px">VOXA <span class="grad-text">DPR-100</span> Benchmark.</h1>
+      <p class="lead">The first peer-reviewable <strong>DAW Production Readiness</strong> benchmark for AI music models. We audit full <code>150 s</code> multi-section songs across 6 studio genres for beat-grid lock, harmonic key obedience, bar symmetry, native multitrack stems, and broadcast True-Peak headroom.</p>
+      <div class="bm-cta">
+        <a class="primary" href="https://github.com/sambawy01/Voxa/tree/main/benchmarks/dpr100" target="_blank" rel="noopener">Open-Source Repo on GitHub ↗</a>
+        <a class="secondary" href="/dpr100/dataset.json" download="voxa-dpr100-v23-72songs.json">Download 72-Song JSON Data</a>
+        <a class="secondary" href="/music">Test Live on Voxa Music →</a>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><b>72 Songs</b><span>6 genres × 3 seeds × 4 models</span></div>
+      <div class="stat-box"><b>3.15 Hours</b><span>Full 150 s vocal arrangements</span></div>
+      <div class="stat-box"><b>0 / 72 Grade A</b><span>No model outputs native stems yet</span></div>
+      <div class="stat-box"><b>MIT Open Source</b><span>Engine, prompts &amp; all 72 scorecards</span></div>
+    </div>
+  </section>
+
+  <section class="verdict-grid">
+    <div class="verdict-card">
+      <span class="tag win">#1 Overall · 5/6 Genres</span>
+      <h3>ElevenLabs music_v2_5</h3>
+      <p><strong>64.00 ± 4.63</strong> Conditioned · <strong>66.17 ± 4.17</strong> Key-Agnostic. Hardware-tight tempo clock (<code>83%</code> BPM hit, <code>1.24 BPM</code> Allan drift) and <code>0/18</code> True-Peak clips.</p>
+    </div>
+    <div class="verdict-card">
+      <span class="tag open">#1 Open-Weight · ~$0.01/song</span>
+      <h3>ACE-Step 1.5 XL-Turbo (4B)</h3>
+      <p><strong>57.90 ± 4.56</strong> Conditioned. Leads Key Obedience (<code>12/18</code> scale-matched), Deep House (<code>69.05</code>), and headroom (<code>-0.91 dBTP</code>, <code>0/18</code> clips). Beats paid Lyria 3.5 (<code>p = 0.0002</code>).</p>
+    </div>
+    <div class="verdict-card">
+      <span class="tag info">#2 Open-Weight · Symbolic ABC</span>
+      <h3>YuE2-3B</h3>
+      <p><strong>54.36 ± 5.20</strong> Conditioned · <strong>57.78</strong> Key-Agnostic. Tightest post-warp p90 error (<code>59.9 ms</code>) and cleanest mono sub-bass (<code>0.988</code>), but clips on <code>50%</code> of renders.</p>
+    </div>
+    <div class="verdict-card">
+      <span class="tag warn">100% True-Peak Clipping</span>
+      <h3>Google Lyria 3.5</h3>
+      <p><strong>46.27 ± 3.78</strong> Conditioned. Systemic <code>18/18</code> True-Peak clipping (<code>+0.11</code> to <code>+0.54 dBTP</code>), <code>0/18</code> exact keys, <code>6.20 BPM</code> mean drift, and <code>0/18</code> Grade B tracks.</p>
+    </div>
+  </section>
+
+  <div class="sec-head">
+    <div>
+      <h2>1. Overall Statistical Leaderboard (N = 18 / Model)</h2>
+      <p>Switch between Conditioned DPR-100 (enforces requested key) and Key-Agnostic DAW Score (pure diatonic/grid quality).</p>
+    </div>
+    <div class="mode-toggle" role="tablist" aria-label="Scoring mode">
+      <button id="mode-cond" class="active" type="button">Conditioned DPR-100</button>
+      <button id="mode-kagn" type="button">Key-Agnostic DAW</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="bm-tbl" id="leaderboard-tbl">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Model</th>
+          <th class="num" id="col-score-hdr">Conditioned (Mean ± 95% CI)</th>
+          <th class="num">Best Take</th>
+          <th class="num">P₁ Rhythm /22</th>
+          <th class="num">P₂ Tonal /23</th>
+          <th class="num">P₃ Struct /20</th>
+          <th class="num">P₄ Stems /18</th>
+          <th class="num">P₅ Master /17</th>
+          <th class="num">BPM Hit</th>
+          <th class="num">Key Hit (Rel)</th>
+          <th class="num">True-Peak Clips</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboard-body"><tr><td colspan="12" style="color:var(--dim)">Loading 72-song benchmark data…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">
+    <div>
+      <h2>2. Listen to the Benchmark Samples (Same Prompt, 4 Models)</h2>
+      <p>30-second chorus excerpts directly from the 72-song audit — hear the beat-lock, key obedience, and mastering headroom differences side by side.</p>
+    </div>
+  </div>
+  <div class="samples-grid" id="samples-grid"></div>
+
+  <div class="sec-head">
+    <div>
+      <h2>3. 6-Genre Performance Matrix</h2>
+      <p>Mean Conditioned DPR-100 across 3 independent seeds per genre (<code>86–136 BPM</code>, 4 minor + 2 major keys). Winning model per genre highlighted in green.</p>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="bm-tbl" id="genre-tbl">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="num">G1 Deep House (124 Fm)</th>
+          <th class="num">G2 Boom-Bap (92 Cm)</th>
+          <th class="num">G3 Afro-Arabic (118 Dm)</th>
+          <th class="num">G4 Acoustic Pop (86 G)</th>
+          <th class="num">G5 Indie Rock (136 Em)</th>
+          <th class="num">G6 Funk/Soul (106 B♭)</th>
+        </tr>
+      </thead>
+      <tbody id="genre-body"></tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">
+    <div>
+      <h2>4. Full Infographic Summary</h2>
+      <p>2× Retina publication chart from the <code>v2.3</code> 72-song study.</p>
+    </div>
+  </div>
+  <div class="chart-box">
+    <img src="/dpr100/leaderboard_v23_72songs.png" alt="VOXA DPR-100 v2.3 72-Song Multi-Genre Studio Leaderboard" loading="lazy">
+  </div>
+
+  <div class="sec-head">
+    <div>
+      <h2>5. Pairwise Welch’s t-Test Significance Matrix</h2>
+      <p>Two-sided unequal-variance Welch’s t-tests (<code>N = 18</code> vs <code>N = 18</code>) confirming which gaps are statistically real vs noise.</p>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="bm-tbl">
+      <thead>
+        <tr>
+          <th>Matchup (A vs B)</th>
+          <th class="num">Conditioned Δ</th>
+          <th class="num">Cond p-value</th>
+          <th class="num">Key-Agnostic Δ</th>
+          <th class="num">KAg p-value</th>
+          <th>Statistical Conclusion</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ElevenLabs</strong> vs <strong>ACE-Step 1.5 XL</strong></td><td class="num">+6.11</td><td class="num">0.0558</td><td class="num win-cell">+7.36</td><td class="num win-cell">0.0257 *</td><td>ElevenLabs wins significantly once structured key input is removed</td></tr>
+        <tr><td><strong>ElevenLabs</strong> vs <strong>YuE2-3B</strong></td><td class="num win-cell">+9.65</td><td class="num win-cell">0.0062 **</td><td class="num win-cell">+8.38</td><td class="num win-cell">0.0103 *</td><td>ElevenLabs wins significantly on both metrics</td></tr>
+        <tr><td><strong>ElevenLabs</strong> vs <strong>Google Lyria 3.5</strong></td><td class="num win-cell">+17.73</td><td class="num win-cell">&lt; 0.00001 ***</td><td class="num win-cell">+13.64</td><td class="num win-cell">0.00001 ***</td><td>Massive statistically decisive lead on both metrics</td></tr>
+        <tr><td><strong>ACE-Step 1.5 XL</strong> vs <strong>Google Lyria 3.5</strong></td><td class="num win-cell">+11.62</td><td class="num win-cell">0.00023 ***</td><td class="num win-cell">+6.28</td><td class="num win-cell">0.04535 *</td><td>Open-weight 4B ACE XL statistically crushes paid Lyria 3.5</td></tr>
+        <tr><td><strong>YuE2-3B</strong> vs <strong>Google Lyria 3.5</strong></td><td class="num win-cell">+8.09</td><td class="num win-cell">0.01247 *</td><td class="num">+5.26</td><td class="num">0.08341</td><td>Open-weight YuE2 beats paid Lyria 3.5 on Conditioned DPR-100</td></tr>
+        <tr><td><strong>ACE-Step 1.5 XL</strong> vs <strong>YuE2-3B</strong></td><td class="num">+3.54</td><td class="num">0.28843 (ns)</td><td class="num">+1.03</td><td class="num">0.76497 (ns)</td><td>Statistical tie between open-weight diffusion and symbolic ABC</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">
+    <div>
+      <h2>6. Full 72-Song Test Data Explorer</h2>
+      <p>Every individual audited song from the <code>v2.3</code> dataset — filter by model or genre.</p>
+    </div>
+    <div class="filters">
+      <select id="filter-model" aria-label="Filter by model">
+        <option value="all">All 4 Models (72 songs)</option>
+        <option value="elevenlabs_v25">ElevenLabs music_v2_5</option>
+        <option value="ace_xl">ACE-Step 1.5 XL-Turbo</option>
+        <option value="yue2_3b">YuE2-3B (Symbolic ABC)</option>
+        <option value="lyria_35">Google Lyria 3.5</option>
+      </select>
+      <select id="filter-genre" aria-label="Filter by genre">
+        <option value="all">All 6 Genres</option>
+        <option value="g1_deep_house">G1 · Deep House (124 Fm)</option>
+        <option value="g2_hiphop_rnb">G2 · Boom-Bap / R&amp;B (92 Cm)</option>
+        <option value="g3_afro_arabic">G3 · Afro-House / Arabic Oud (118 Dm)</option>
+        <option value="g4_acoustic_pop">G4 · Acoustic Pop / Piano (86 G)</option>
+        <option value="g5_indie_rock">G5 · Indie Rock / Live Band (136 Em)</option>
+        <option value="g6_funk_neosoul">G6 · Funk / Neo-Soul (106 B♭)</option>
+      </select>
+    </div>
+  </div>
+  <div class="tbl-wrap" style="max-height:480px;overflow-y:auto">
+    <table class="bm-tbl" id="rows-tbl">
+      <thead>
+        <tr>
+          <th>Genre</th>
+          <th>Model</th>
+          <th>Take</th>
+          <th class="num">Cond</th>
+          <th class="num">Key-Agn</th>
+          <th>Grade</th>
+          <th class="num">BPM (Target)</th>
+          <th class="num">Allan Drift</th>
+          <th>Key (Target)</th>
+          <th class="num">True-Peak</th>
+          <th class="num">LUFS</th>
+        </tr>
+      </thead>
+      <tbody id="rows-body"></tbody>
+    </table>
+  </div>
+
+  <div class="sec-head">
+    <div>
+      <h2>7. How DPR-100 v2.3 Is Calculated (5 Pillars)</h2>
+      <p>Every score is deterministic, open-source Python audio metrology — zero subjective human cherry-picking.</p>
+    </div>
+  </div>
+  <section class="pillars">
+    <div class="pillar"><div class="pts">PILLAR I · /22 PTS</div><h3>Rhythmic Stability</h3><p>Exact BPM accuracy, Allan deviation tempo drift (σ<sub>Allan</sub>), Cemgil beat-lock score, and Beat-1 downbeat phase offset.</p></div>
+    <div class="pillar"><div class="pts">PILLAR II · /23 PTS</div><h3>Tonal Engineering</h3><p>Target key obedience (or diatonic purity alone in Key-Agnostic mode), A440 tuning error in cents, and scale purity.</p></div>
+    <div class="pillar"><div class="pts">PILLAR III · /20 PTS</div><h3>Structural Integrity</h3><p>Self-Similarity Matrix (SSM) hypermetric bar/loop periodicity across Verse → Breakdown → Chorus and cross-stem consonance.</p></div>
+    <div class="pillar"><div class="pts">PILLAR IV · /18 PTS</div><h3>Native Stems &amp; Warp</h3><p>Strict native multitrack gate (<code>13 pts</code> Hoyer TF-sparsity + zero HF bleed; <code>0/13</code> for baked stereo) + post-warp p90 timing (<code>5 pts</code>).</p></div>
+    <div class="pillar"><div class="pts">PILLAR V · /17 PTS</div><h3>Broadcast Mastering</h3><p>Sub-bass mono correlation, ITU-R BS.1770-4 True-Peak &amp; LUFS headroom, HF bandwidth, and Meta Audiobox Aesthetics (PQ).</p></div>
+  </section>
+</main>
+{{FOOTER}}
+<script type="module" src="/benchmark.js"></script>
+</body></html>

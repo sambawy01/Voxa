@@ -29,7 +29,7 @@
 .forge-compare th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 .forge-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:750;background:rgba(52,211,153,.16);color:#34d399;border:1px solid rgba(52,211,153,.35)}
 </style></head>
-<body data-page="forge">
+<body data-page="forge" data-mode="{{MODE}}">
 <header class="topbar"><div class="topbar-in">
 {{NAV}}
 </div></header>
@@ -43,9 +43,9 @@
       Powered by an embedded <b>native C++ / Metal <code>audio.cpp</code> engine</b> (zero Python, zero browser limits) — paired seamlessly with your <b>voxavocals.com</b> cloud wallet.
     </p>
     <div class="forge-cta-row">
-      <a class="forge-btn primary" href="/music">🎵 Try Cloud Music Studio First</a>
+      <a class="forge-btn primary" href="/music">🎵 Open Cloud Music Forge</a>
       <a class="forge-btn ghost" href="#install">⬇ Get Voxa Forge (macOS Metal · 55 MB)</a>
-      <a class="forge-btn ghost" href="/pricing">Shared Credits &amp; Plans</a>
+      <a class="forge-btn ghost" href="/benchmark">📊 DPR-100 Benchmark (72 Songs)</a>
     </div>
     <div class="forge-kpi-grid">
       <div class="forge-kpi"><strong class="em">1.04× RT</strong><small>ACE-Step 1.5 Turbo on Apple M4 Metal</small></div>
@@ -53,6 +53,24 @@
       <div class="forge-kpi"><strong class="em">98.3%</strong><small>RAM reclaimed in 1 click for Ableton</small></div>
       <div class="forge-kpi"><strong>55 MB</strong><small>Self-contained app · Zero Python</small></div>
     </div>
+  </section>
+
+  <section class="forge-grid" aria-label="Voxa Audio Lab Suite">
+    <a class="forge-feat" href="/music" style="text-decoration:none;border-color:rgba(167,139,250,.45)">
+      <span class="tag">01 · Sound Forge</span>
+      <h3>Voxa Forge &amp; Cloud Music →</h3>
+      <p>Generate beat-locked tracks on ACE-Step 1.5 or ElevenLabs v2.5, export <code>.dawproject</code> sessions, or launch straight into Ableton via Voxa Forge.</p>
+    </a>
+    <a class="forge-feat" href="/studio" style="text-decoration:none">
+      <span class="tag">02 · Voice Studio</span>
+      <h3>Voxa Studio (Zonos WebGPU) →</h3>
+      <p>Design custom voices, clone with permission, direct a multi-character cast, or fix a single word inside a recording right on your own GPU.</p>
+    </a>
+    <a class="forge-feat" href="/speak" style="text-decoration:none">
+      <span class="tag">03 · Text to Speech</span>
+      <h3>Voxa Speak (On-Device &amp; Cloud TTS) →</h3>
+      <p>Natural AI speech in 49 languages running privately in your browser or on our servers — plus audiobooks from PDFs and two-host podcasts.</p>
+    </a>
   </section>
 
   <section class="forge-grid">

@@ -167,11 +167,12 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # are filled from web_values().
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
-PLAIN_PAGES = {'/checkout', '/music', '/forge'}
-WEB_PAGES = {'/': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
+PLAIN_PAGES = {'/checkout', '/music', '/forge', '/benchmark', '/dpr100'}
+WEB_PAGES = {'/': 'forge.html', '/speak': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
              '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js', '/forge': 'forge.html',
+             '/benchmark': 'benchmark.html', '/dpr100': 'benchmark.html', '/benchmark.js': 'benchmark.js',
              '/podcast': 'podcast.html', '/player': 'player.html', '/integrations': 'integrations.html', '/storage': 'storage.html', '/shows': 'shows.html', '/stats': 'stats.html', '/claude': 'integrations.html', '/podcast.js': 'podcast.js', '/preview.js': 'preview.js',
              '/listen': 'listen.html', '/listen.js': 'listen.js', '/manifest.webmanifest': 'manifest.webmanifest',
              '/lite.js': 'lite.js', '/arabic-numbers.js': 'arabic-numbers.js', '/zonos-controls.js': 'zonos-controls.js', '/zonos-studio-logic.js': 'zonos-studio-logic.js', '/zonos-live.js': 'zonos-live.js', '/zonos-voices.js': 'zonos-voices.js', '/zonos-studio-gate.js': 'zonos-studio-gate.js', '/studio': 'studio.html', '/zonos-panel.js': 'zonos-panel.js', '/hojo-text.js': 'hojo-text.js', '/hojo-worker.js': 'hojo-worker.js',
@@ -1535,6 +1536,17 @@ class Handler(BaseHTTPRequestHandler):
         if p in WEB_FILES:
             with open(os.path.join(WEB_DIR, WEB_FILES[p]), 'rb') as f:
                 return self._send(200, f.read(), 'image/png', {'Cache-Control': 'public, max-age=86400'})
+        m = re.fullmatch(r'/dpr100/([a-zA-Z0-9._-]+)', p)
+        if m:
+            fpath = os.path.join(WEB_DIR, 'dpr100', m.group(1))
+            if not os.path.isfile(fpath):
+                return self._send(404, {'error': 'not found'})
+            ext = os.path.splitext(fpath)[1].lower()
+            if ext == '.mp3':
+                return self._send_ranged(fpath, 'audio/mpeg')
+            ctype = {'.json': 'application/json; charset=utf-8', '.png': 'image/png'}.get(ext, 'application/octet-stream')
+            with open(fpath, 'rb') as f:
+                return self._send(200, f.read(), ctype, {'Cache-Control': 'public, max-age=3600'})
         if ON_DEVICE_ONLY and p in SERVER_VOICE_PAGES and not (billing.stripe_enabled() and p in ('/pricing', '/checkout')):
             return self._send(302, {'redirect': '/'}, extra={'Location': '/', 'Cache-Control': 'no-cache'})
         if p == '/api/episodes':

@@ -6,3 +6,38 @@
   </nav>
   <p class="small-print">© 2026 Voxa Audio Lab · voxavocals.com · Voices and music are AI-generated. Questions: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
 </footer>
+<script>
+(() => {
+  const palette = [
+    ['ableton', '#fbbf24'], ['logic', '#60a5fa'], ['fl studio', '#ff7a00'],
+    ['pro tools', '#a855f7'], ['ace-step', '#d4a36a'], ['modal', '#4ade80'],
+    ['elevenlabs', '#f472b6'], ['zyphra', '#38bdf8'], ['kyutai', '#fb7185'],
+    ['supertone', '#facc15'], ['claude', '#e07a5f'], ['spotify', '#1db954'],
+    ['apple podcasts', '#c084fc'], ['rss', '#f97316'], ['chatgpt', '#10a37f'],
+    ['deepseek', '#60a5fa'], ['apple books', '#ff9500'], ['pdf', '#f87171'],
+    ['mp3', '#34d399'], ['wav', '#38bdf8'], ['webgpu', '#a78bfa'],
+    ['stripe', '#7a73ff'], ['commercial', '#34d399'],
+  ];
+  document.querySelectorAll('.brand-bar').forEach(bar => {
+    const logos = bar.querySelector('.brand-logos');
+    if (!logos || logos.dataset.tickerReady) return;
+    logos.dataset.tickerReady = '1';
+    logos.querySelectorAll('.brand-mark').forEach(m => {
+      const t = (m.textContent || '').toLowerCase();
+      const hit = palette.find(([k]) => t.includes(k));
+      if (hit) m.style.setProperty('--bc', hit[1]);
+    });
+    const vp = document.createElement('div');
+    vp.className = 'brand-viewport';
+    logos.parentNode.insertBefore(vp, logos);
+    vp.appendChild(logos);
+    // Duplicate items once for seamless -50% infinite broadcast scroll
+    Array.from(logos.children).forEach(el => {
+      const clone = el.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      logos.appendChild(clone);
+    });
+    logos.classList.add('is-marquee');
+  });
+})();
+</script>

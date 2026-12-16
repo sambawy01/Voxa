@@ -10,6 +10,7 @@ import {
 const $ = id => document.getElementById(id);
 
 const state = {
+  unlimited: false,
   mode: 'text2music',
   deck: 'export',
   soundtrackPreset: 'podcast_bed',
@@ -393,6 +394,7 @@ function refreshPreflight() {
     duration,
     quality: $('quality').value,
   });
+  if (state.unlimited) res.creditCost = 0;
   $('preflight-route').innerHTML = `Engine: <b>${res.checkpoint}</b> · Cost: <b>${res.creditCost} credit${res.creditCost === 1 ? '' : 's'}</b>`;
   const notes = [];
   if (res.extracted.bpm) notes.push(`Auto-extracted BPM: ${res.extracted.bpm}`);
@@ -419,6 +421,8 @@ async function refreshCredits() {
     const r = await fetch('/api/music/credits', { headers: authHeaders(), cache: 'no-store' });
     const d = await r.json();
     const c = d.credits || { total: 0, monthly: 0, pack: 0 };
+    state.unlimited = Boolean(d.signed_in && c.unlimited);
+    refreshPreflight();
     if (d.auth_enabled && !d.signed_in) {
       $('credit-pill').textContent = 'Sign in for 4 Free Welcome Credits';
       $('auth-open-btn').hidden = false;
@@ -426,12 +430,16 @@ async function refreshCredits() {
       $('portal-btn').hidden = true;
     } else {
       const who = d.email ? `${d.email} · ` : '';
-      $('credit-pill').textContent = `${who}${c.total} credits (${c.monthly} plan · ${c.pack} pack)`;
+      $('credit-pill').textContent = state.unlimited
+        ? `${who}Unlimited tester`
+        : `${who}${c.total} credits (${c.monthly} plan · ${c.pack} pack)`;
       $('auth-open-btn').hidden = true;
       $('logout-btn').hidden = !d.signed_in;
       $('portal-btn').hidden = !d.has_portal;
     }
   } catch {
+    state.unlimited = false;
+    refreshPreflight();
     $('credit-pill').textContent = 'Credits unavailable';
   }
 }

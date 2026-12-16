@@ -1958,6 +1958,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if p == '/api/music/compile':
                 compiled = music.compile_song_request(body)
+                if credits_store.unlimited_tester(self._identity().user):
+                    compiled['credit_cost'] = 0
                 return self._send(200, compiled)
             if p == '/api/music/draft':
                 bp = music.draft_song_blueprint(
@@ -1981,12 +1983,14 @@ class Handler(BaseHTTPRequestHandler):
                 ledger = get_credits()
                 ledger.ensure_welcome(uid)
                 compiled = music.compile_song_request(body)
-                job, bal = get_music().submit(uid, compiled, charge_credits=True)
+                # Only the authenticated account can qualify, never a request field.
+                charge = not credits_store.unlimited_tester(who.user)
+                job, bal = get_music().submit(uid, compiled, charge_credits=charge)
                 return self._send(202, {'job': job, 'credits': bal, 'compiled': {
                     'checkpoint': compiled['routing']['checkpoint'],
                     'extracted': compiled['extracted'],
                     'warnings': compiled['warnings'],
-                    'credit_cost': compiled['credit_cost'],
+                    'credit_cost': job['credit_cost'],
                 }})
         except credits_store.InsufficientCredits as e:
             return self._send(402, {'error': str(e), 'needed': e.needed, 'available': e.available})

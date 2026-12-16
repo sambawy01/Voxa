@@ -5,6 +5,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 import zipfile
@@ -114,6 +115,39 @@ class MusicHTTPAndMCPTest(ServerTestCase):
                 return j
             time.sleep(0.05)
         self.fail('music job timed out')
+
+    def test_tester_waiver_is_account_bound_and_revocable(self):
+        ledger = server._credits
+        uid = ledger.register_user('tester@example.com', 'test-only')['id']
+        other = ledger.register_user('other@example.com', 'test-only')['id']
+        ledger.deduct(uid, 4, 'empty')
+        ledger.deduct(other, 4, 'empty-other')
+        body = {'task_type': 'soundtrack', 'soundtrack_preset': 'podcast_bed', 'duration': 10}
+        headers = {'Authorization': 'Bearer ' + credits_store.sign_session(uid, 'test-key')}
+        other_headers = {'Authorization': 'Bearer ' + credits_store.sign_session(other, 'test-key')}
+        with patch.dict(os.environ, VOXA_SESSION_SECRET='test-key', VOXA_TESTER_ID_SHA256=''):
+            self.assertEqual(self._req('POST', '/api/music/submit', body, headers)[0], 402)
+            os.environ['VOXA_TESTER_ID_SHA256'] = hashlib.sha256(uid.encode()).hexdigest()
+            self.assertFalse(credits_store.unlimited_tester(None))
+            self.assertFalse(credits_store.unlimited_tester('guest:localhost'))
+            self.assertEqual(self._req('POST', '/api/music/submit',
+                                       dict(body, unlimited=True, user_id=uid), other_headers)[0], 402)
+            self.assertEqual(self._req('POST', '/api/music/compile', body, headers)[1]['credit_cost'], 0)
+            code, sub = self._req('POST', '/api/music/submit', body, headers)
+            self.assertEqual(code, 202)
+            self.assertEqual(sub['job']['credit_cost'], 0)
+            self.assertEqual(sub['compiled']['credit_cost'], 0)
+            self.assertTrue(sub['credits']['unlimited'])
+            self.assertEqual(self._poll_music(sub['job']['id'])['status'], 'done')
+            code, pack = self._req('POST', '/api/music/submit',
+                                   {'task_type': 'extract_pack', 'src_job_id': sub['job']['id']}, headers)
+            self.assertEqual(code, 202)
+            self.assertEqual(pack['job']['credit_cost'], 0)
+            self.assertEqual(self._poll_music(pack['job']['id'])['status'], 'done')
+            self.assertEqual(ledger.balance(uid)['total'], 0)
+            self.assertEqual(ledger.get_user(uid)['tier'], 'free')
+            os.environ['VOXA_TESTER_ID_SHA256'] = ''
+            self.assertEqual(self._req('POST', '/api/music/submit', body, headers)[0], 402)
 
     def test_music_page_draft_generate_and_six_stem_pack(self):
         # /music page renders with Voxa Audio Lab branding

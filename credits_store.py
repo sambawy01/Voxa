@@ -20,6 +20,14 @@ import uuid
 
 WELCOME_CREDITS = int(os.environ.get('VOXA_WELCOME_CREDITS', '4'))
 
+def unlimited_tester(user_id):
+    """One local account, selected by the SHA-256 of its immutable ID. Off by default."""
+    expected = os.environ.get('VOXA_TESTER_ID_SHA256', '').strip().lower()
+    if not re.fullmatch(r'[a-f0-9]{64}', expected) or not re.fullmatch(r'usr_[a-f0-9]{16}', user_id or ''):
+        return False
+    return hmac.compare_digest(hashlib.sha256(user_id.encode()).hexdigest(), expected)
+
+
 PLAN_CREDITS = {
     'studio_monthly': 200,
     'studio_annual': 220,
@@ -183,6 +191,8 @@ class CreditLedger:
                     'pack': pack,
                     'welcome_claimed': bool(row['welcome_claimed']) if row else False,
                 }
+                if unlimited_tester(user_id):
+                    out['unlimited'] = True
                 if include_history:
                     rows = conn.execute(
                         'SELECT delta_monthly, delta_pack, kind, note, created_at FROM ledger '

@@ -11,3 +11,5 @@ previews/
 agent/
 analytics/
 episodes/
+
+.dpr-cli/

@@ -1,5 +1,7 @@
 # Voxa
 
+[DPR-100 desktop setup, Colab and test records](DPR-100.md)
+
 Text to speech, served properly. Nine languages, Apache-2.0 model, cached audio.
 
 **Live:** https://voxa-zpukmw.fly.dev

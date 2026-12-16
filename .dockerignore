@@ -12,3 +12,6 @@ vite.config.js
 index.html
 static
 scripts/smoke.py
+
+.dpr-cli
+research/dpr-100

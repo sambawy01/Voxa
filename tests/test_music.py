@@ -65,6 +65,16 @@ class MusicCompilerAndRouterTest(unittest.TestCase):
         self.assertEqual(c_hd['routing']['checkpoint'], 'acestep-v15-xl-sft')
         self.assertEqual(c_hd['credit_cost'], 2)
 
+        c_lyria = music.compile_song_request({'task_type': 'text2music', 'caption': 'deep house', 'quality': 'lyria4'})
+        self.assertEqual(c_lyria['routing']['checkpoint'], 'lyria-4')
+        self.assertEqual(c_lyria['routing']['worker'], 'lyria4')
+        self.assertEqual(c_lyria['credit_cost'], 2)
+
+        c_pro = music.compile_song_request({'task_type': 'text2music', 'caption': 'deep house', 'quality': 'pro'})
+        self.assertEqual(c_pro['routing']['checkpoint'], 'elevenlabs-music-v2.5')
+        self.assertEqual(c_pro['routing']['worker'], 'elevenlabs')
+        self.assertEqual(c_pro['credit_cost'], 3)
+
 
 class MusicHTTPAndMCPTest(ServerTestCase):
     def setUp(self):

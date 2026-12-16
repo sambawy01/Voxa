@@ -38,6 +38,9 @@ log = logging.getLogger('voxa.music')
 ACE_URL = os.environ.get('VOXA_ACE_URL', '').rstrip('/')
 ACE_TOKEN = os.environ.get('VOXA_ACE_TOKEN', '')
 ELEVENLABS_API_KEY = os.environ.get('ELEVENLABS_API_KEY', '').strip()
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
+CLOUD_PROXY_URL = os.environ.get('VOXA_CLOUD_PROXY_URL', 'https://studiobot-api.sambawy-audio.workers.dev').rstrip('/')
+CLOUD_PROXY_TOKEN = os.environ.get('VOXA_CLOUD_PROXY_TOKEN', '').strip()
 ACE_TIMEOUT = int(os.environ.get('VOXA_ACE_TIMEOUT', '300'))
 MUSIC_WORKERS = int(os.environ.get('VOXA_MUSIC_WORKERS', '2'))
 MAX_MUSIC_PENDING = 16
@@ -259,7 +262,8 @@ def route_checkpoint(task_type, quality='fast'):
             'use_adg': True,
             'thinking': task in ('lego', 'complete'),
         }
-    if quality == 'pro':
+    q = str(quality or 'fast').strip().lower()
+    if q in ('pro', 'elevenlabs'):
         return {
             'checkpoint': 'elevenlabs-music-v2.5',
             'worker': 'elevenlabs',
@@ -269,7 +273,17 @@ def route_checkpoint(task_type, quality='fast'):
             'use_adg': False,
             'thinking': False,
         }
-    if quality == 'hd':
+    if q in ('lyria4', 'lyria_4'):
+        return {
+            'checkpoint': 'lyria-4',
+            'worker': 'lyria4',
+            'inference_steps': 0,
+            'guidance_scale': 1.0,
+            'shift': 1.0,
+            'use_adg': False,
+            'thinking': False,
+        }
+    if q in ('hd', 'ace_xl'):
         return {
             'checkpoint': 'acestep-v15-xl-sft',
             'worker': 'fast',
@@ -279,7 +293,7 @@ def route_checkpoint(task_type, quality='fast'):
             'use_adg': False,
             'thinking': task in ('text2music', 'soundtrack'),
         }
-    # Default: xl-turbo (8 steps, shift=3.0 REQUIRED!)
+    # Default: ace_flash / xl-turbo (8 steps, shift=3.0 REQUIRED!)
     return {
         'checkpoint': 'acestep-v15-xl-turbo',
         'worker': 'fast',
@@ -306,7 +320,15 @@ def compile_song_request(raw):
     lyrics = str(raw.get('lyrics') or '').strip()
     instrumental = bool(raw.get('instrumental', preset['instrumental'] if preset else False))
     vocal_language = str(raw.get('vocal_language') or 'en').strip().lower()[:8]
-    quality = 'hd' if str(raw.get('quality') or 'fast').lower() == 'hd' else 'fast'
+    raw_q = str(raw.get('quality') or 'fast').strip().lower()
+    if raw_q in ('pro', 'elevenlabs'):
+        quality = 'pro'
+    elif raw_q in ('lyria4', 'lyria_4'):
+        quality = 'lyria4'
+    elif raw_q in ('hd', 'ace_xl'):
+        quality = 'hd'
+    else:
+        quality = 'fast'
     vocal_preset = str(raw.get('vocal_preset') or 'none').strip()
 
     # Apply vocal preset timbre tags if chosen and not instrumental
@@ -979,8 +1001,11 @@ class MusicQueue:
             compiled = job['compiled']
 
         try:
-            if compiled['routing'].get('worker') == 'elevenlabs' and ELEVENLABS_API_KEY:
+            worker = compiled['routing'].get('worker')
+            if worker == 'elevenlabs' and (ELEVENLABS_API_KEY or (CLOUD_PROXY_URL and CLOUD_PROXY_TOKEN)):
                 result = self._run_elevenlabs(job_id, compiled)
+            elif worker == 'lyria4' and (GEMINI_API_KEY or (CLOUD_PROXY_URL and CLOUD_PROXY_TOKEN)):
+                result = self._run_lyria4(job_id, compiled)
             elif ACE_URL:
                 result = self._run_remote(job_id, compiled)
             else:
@@ -1059,23 +1084,45 @@ class MusicQueue:
             prompt_parts.append(f"key of {compiled['keyscale']}")
         if not compiled.get('instrumental') and compiled.get('lyrics'):
             prompt_parts.append(f"Lyrics:\n{compiled['lyrics']}")
-        body = json.dumps({
-            'prompt': '. '.join(prompt_parts),
-            'music_length_ms': int(max(10000, min(300000, float(compiled.get('duration') or 90) * 1000))),
-            'force_instrumental': bool(compiled.get('instrumental')),
-        }).encode('utf-8')
-        req = urllib.request.Request(
-            'https://api.elevenlabs.io/v1/music',
-            data=body,
-            method='POST',
-            headers={
-                'Content-Type': 'application/json',
-                'xi-api-key': ELEVENLABS_API_KEY,
-                'Accept': 'audio/mpeg',
-            },
-        )
-        with urllib.request.urlopen(req, timeout=ACE_TIMEOUT) as r:
-            mp3_bytes = r.read()
+        if ELEVENLABS_API_KEY:
+            body = json.dumps({
+                'model_id': 'music_v2_5',
+                'prompt': '. '.join(prompt_parts),
+                'music_length_ms': int(max(10000, min(300000, float(compiled.get('duration') or 90) * 1000))),
+                'force_instrumental': bool(compiled.get('instrumental')),
+            }).encode('utf-8')
+            req = urllib.request.Request(
+                'https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192',
+                data=body,
+                method='POST',
+                headers={
+                    'Content-Type': 'application/json',
+                    'xi-api-key': ELEVENLABS_API_KEY,
+                    'Accept': 'audio/mpeg',
+                },
+            )
+            with urllib.request.urlopen(req, timeout=ACE_TIMEOUT) as r:
+                mp3_bytes = r.read()
+        else:
+            proxy_body = json.dumps({
+                'prompt': '. '.join(prompt_parts),
+                'fullSong': float(compiled.get('duration') or 90) >= 60,
+                'durationSec': float(compiled.get('duration') or 90),
+                'instrumental': bool(compiled.get('instrumental')),
+                'provider': 'elevenlabs',
+            }).encode('utf-8')
+            req = urllib.request.Request(
+                f'{CLOUD_PROXY_URL}/v1/music',
+                data=proxy_body,
+                method='POST',
+                headers={
+                    'Content-Type': 'application/json',
+                    'Authorization': f'Bearer {CLOUD_PROXY_TOKEN}',
+                },
+            )
+            with urllib.request.urlopen(req, timeout=ACE_TIMEOUT) as r:
+                reply = json.load(r)
+            mp3_bytes = base64.b64decode(reply['data'])
         self._put_audio(job_id, mp3_bytes, 'audio/mpeg')
         dur = float(compiled.get('duration') or 90)
         return {
@@ -1089,6 +1136,86 @@ class MusicQueue:
             'stems': {},
             'stems_zip_url': None,
             'engine': 'elevenlabs-music-v2.5',
+            'demo_fallback': False,
+        }
+
+    def _run_lyria4(self, job_id, compiled):
+        """Dispatch full-song generation to Google Lyria 4 (`lyria-4`)."""
+        prompt_parts = [compiled.get('caption') or 'Modern studio production']
+        if compiled.get('bpm'):
+            prompt_parts.append(f"strict constant {compiled['bpm']} BPM")
+        if compiled.get('keyscale'):
+            prompt_parts.append(f"key of {compiled['keyscale']}")
+        if compiled.get('instrumental'):
+            prompt_parts.append('purely instrumental, no vocals')
+        elif compiled.get('lyrics'):
+            prompt_parts.append(f"Lyrics:\n{compiled['lyrics']}")
+        prompt = '. '.join(prompt_parts)
+        dur = float(compiled.get('duration') or 90)
+
+        audio_bytes = None
+        mime_type = 'audio/mpeg'
+        if GEMINI_API_KEY:
+            body = json.dumps({
+                'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+                'generationConfig': {'responseModalities': ['AUDIO', 'TEXT']},
+            }).encode('utf-8')
+            req = urllib.request.Request(
+                f'https://generativelanguage.googleapis.com/v1beta/models/lyria-4:generateContent?key={GEMINI_API_KEY}',
+                data=body,
+                method='POST',
+                headers={'Content-Type': 'application/json'},
+            )
+            with urllib.request.urlopen(req, timeout=ACE_TIMEOUT) as r:
+                reply = json.load(r)
+            for cand in reply.get('candidates') or []:
+                for part in (cand.get('content') or {}).get('parts') or []:
+                    inline = part.get('inlineData') or part.get('inline_data')
+                    if inline and inline.get('data'):
+                        audio_bytes = base64.b64decode(inline['data'])
+                        mime_type = inline.get('mimeType') or inline.get('mime_type') or 'audio/mpeg'
+                        break
+                if audio_bytes:
+                    break
+        elif CLOUD_PROXY_URL and CLOUD_PROXY_TOKEN:
+            proxy_body = json.dumps({
+                'prompt': prompt,
+                'fullSong': dur >= 60,
+                'durationSec': dur,
+                'instrumental': bool(compiled.get('instrumental')),
+                'provider': 'lyria',
+                'lyriaModel': 'lyria-4',
+            }).encode('utf-8')
+            req = urllib.request.Request(
+                f'{CLOUD_PROXY_URL}/v1/music',
+                data=proxy_body,
+                method='POST',
+                headers={
+                    'Content-Type': 'application/json',
+                    'Authorization': f'Bearer {CLOUD_PROXY_TOKEN}',
+                },
+            )
+            with urllib.request.urlopen(req, timeout=ACE_TIMEOUT) as r:
+                reply = json.load(r)
+            if reply.get('data'):
+                audio_bytes = base64.b64decode(reply['data'])
+                mime_type = reply.get('mimeType') or 'audio/mpeg'
+
+        if not audio_bytes:
+            raise MusicError('Lyria 4 returned no audio data.', status=502)
+
+        self._put_audio(job_id, audio_bytes, mime_type)
+        return {
+            'audio_url': f'/api/music/audio/{job_id}',
+            'duration': dur,
+            'seed': compiled.get('seed', -1),
+            'bpm': compiled.get('bpm'),
+            'keyscale': compiled.get('keyscale'),
+            'lrc': _build_lrc(compiled.get('lyrics', ''), dur),
+            'quality_score': 0.95,
+            'stems': {},
+            'stems_zip_url': None,
+            'engine': 'lyria-4',
             'demo_fallback': False,
         }
 

@@ -22,7 +22,10 @@ export function computeCreditCost(taskType, { quality = 'fast', duration = 90, b
   const base = TASK_COSTS[task] ?? 1;
   if (base === 0) return 0;
   let cost = base;
-  if ((task === 'text2music' || task === 'soundtrack' || task === 'cover') && quality === 'hd') {
+  const q = String(quality || 'fast').toLowerCase();
+  if ((task === 'text2music' || task === 'soundtrack' || task === 'cover') && (q === 'pro' || q === 'elevenlabs')) {
+    cost = Math.max(cost, 3);
+  } else if ((task === 'text2music' || task === 'soundtrack' || task === 'cover') && (q === 'hd' || q === 'ace_xl' || q === 'lyria4' || q === 'lyria_4')) {
     cost = Math.max(cost, 2);
   }
   if ((task === 'text2music' || task === 'soundtrack') && duration > 240) {
@@ -35,7 +38,11 @@ export function computeCreditCost(taskType, { quality = 'fast', duration = 90, b
 export function routeCheckpointClient(taskType, quality = 'fast') {
   const task = String(taskType || 'text2music').toLowerCase();
   if (BASE_ONLY_TASKS.has(task)) return 'acestep-v15-xl-base';
-  return quality === 'hd' ? 'acestep-v15-xl-sft' : 'acestep-v15-xl-turbo';
+  const q = String(quality || 'fast').toLowerCase();
+  if (q === 'pro' || q === 'elevenlabs') return 'elevenlabs-music-v2.5';
+  if (q === 'lyria4' || q === 'lyria_4') return 'lyria-4';
+  if (q === 'hd' || q === 'ace_xl') return 'acestep-v15-xl-sft';
+  return 'acestep-v15-xl-turbo';
 }
 
 export function analyzePromptLive({

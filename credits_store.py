@@ -50,9 +50,10 @@ def compute_cost(task_type, quality='fast', duration=120, batch_size=1):
     if base == 0:
         return 0
     cost = base
-    if task in ('text2music', 'soundtrack', 'cover') and quality == 'pro':
+    q = str(quality or 'fast').strip().lower()
+    if task in ('text2music', 'soundtrack', 'cover') and q in ('pro', 'elevenlabs'):
         cost = max(cost, 3)
-    elif task in ('text2music', 'soundtrack', 'cover') and quality == 'hd':
+    elif task in ('text2music', 'soundtrack', 'cover') and q in ('hd', 'ace_xl', 'lyria4', 'lyria_4'):
         cost = max(cost, 2)
     if task in ('text2music', 'soundtrack') and (duration or 0) > 240:
         cost += 1

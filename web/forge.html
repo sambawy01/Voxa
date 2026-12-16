@@ -40,7 +40,10 @@
 .forge-compare th,.forge-compare td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}
 .forge-compare th{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
 .forge-compare tr:last-child td{border-bottom:0}
-.forge-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font:600 11.5px var(--mono);background:rgba(16,185,129,.1);color:var(--mint);border:1px solid rgba(16,185,129,.28)}
+.forge-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font:600 11.5px var(--mono);background:var(--brass-soft);color:var(--brass);border:1px solid var(--brass-line)}
+.forge-btn.primary{background:var(--brass);color:#09090b;border-color:var(--brass)}
+.forge-btn.primary:hover{background:var(--brass-hover);border-color:var(--brass-hover);color:#09090b}
+.forge-btn:active{transform:scale(.97)}
 </style></head>
 <body data-page="forge" data-mode="{{MODE}}">
 <header class="topbar"><div class="topbar-in">
@@ -48,16 +51,57 @@
 </div></header>
 <main class="wrap">
 <div class="forge-shell">
-  <section class="forge-hero">
-    <span class="eyebrow"><span class="dot"></span>Voxa Audio Lab · v2.3 · Native Metal &amp; Cloud Engine</span>
-    <h1 class="display">Precision audio intelligence.<br><span class="grad-text">Built for real DAWs.</span></h1>
-    <p class="lead">
-      <strong>Voxa Forge</strong> turns AI ideas into beat-locked, multitrack sessions for Ableton Live, Logic, REAPER, Bitwig, and FL Studio — powered by an embedded native C++ / Metal <code>audio.cpp</code> engine with zero Python overhead.
-    </p>
-    <div class="forge-cta-row">
-      <a class="forge-btn primary" href="/music">Open Cloud Music Forge →</a>
-      <a class="forge-btn ghost" href="#install">Get Voxa Forge (macOS · 55 MB)</a>
-      <a class="forge-btn ghost" href="/benchmark">DPR-100 Benchmark</a>
+  <section class="forge-hero ed-split">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <h1 class="display">Precision audio intelligence.<br><span class="grad-text">Built for real DAWs.</span></h1>
+      <p class="lead">
+        <strong>Voxa Forge</strong> turns AI ideas into beat-locked, multitrack sessions for Ableton Live, Logic, REAPER, Bitwig, and FL Studio — powered by an embedded native C++ / Metal <code>audio.cpp</code> engine with zero Python overhead.
+      </p>
+      <div class="forge-cta-row">
+        <a class="forge-btn primary" href="/music">Open Cloud Music Forge →</a>
+        <a class="forge-btn ghost" href="#install">Get Voxa Forge (macOS · 55 MB)</a>
+        <a class="forge-btn ghost" href="/benchmark">DPR-100 Benchmark</a>
+      </div>
+    </div>
+    <div class="ed-shot portrait">
+      <img src="/img/hero-voice.jpg" alt="Grandmother wearing studio headphones leaning into a gold condenser microphone inside a recording booth" fetchpriority="high">
+      <div class="ed-cap">
+        <span class="ed-pill"><span class="rec"></span>ON AIR · VOXA AUDIO LAB</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="brand-bar" aria-label="Supported DAWs and AI engines">
+    <span class="brand-bar-label">DAWs &amp; Models</span>
+    <div class="brand-logos">
+      <span class="brand-mark"><svg viewBox="0 0 28 16" fill="currentColor"><rect x="1" y="2" width="2" height="12"/><rect x="4.5" y="2" width="2" height="12"/><rect x="8" y="2" width="2" height="12"/><rect x="11.5" y="2" width="2" height="12"/><rect x="15.5" y="2" width="11.5" height="2"/><rect x="15.5" y="5.3" width="11.5" height="2"/><rect x="15.5" y="8.6" width="11.5" height="2"/><rect x="15.5" y="12" width="11.5" height="2"/></svg>Ableton Live</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Logic Pro</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4c4 0 6 4 6 8s-3 8-6 8-6-4-6-8 2-8 6-8z"/><path d="M12 4c0-2 2-3 4-2"/></svg>FL Studio</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>ACE-Step 1.5 XL</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="4" width="3.5" height="16" rx="1"/><rect x="13.5" y="4" width="3.5" height="16" rx="1"/></svg>ElevenLabs</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 6h14L5 18h14"/></svg>Zyphra</span>
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>Claude MCP</span>
+    </div>
+  </div>
+
+  <section class="ed-strip-wrap" aria-label="Studios">
+    <div class="ed-strip">
+      <a class="ed-tile" href="/music">
+        <img src="/img/hero-music.jpg" alt="Tuxedo cat wearing studio headphones behind an analog mixing desk" loading="lazy">
+        <div class="ed-tile-txt"><b>Music Forge</b><small>48 kHz songs, remixes, repaints &amp; 12-stem splits</small></div>
+      </a>
+      <a class="ed-tile" href="/podcast">
+        <img src="/img/hero-podcast.jpg" alt="Medieval knight and young co-host recording a podcast with iced coffees" loading="lazy">
+        <div class="ed-tile-txt"><b>Two-Host Podcasts</b><small>Turn any PDF, deck, or script into a lively show</small></div>
+      </a>
+      <a class="ed-tile" href="/book">
+        <img src="/img/hero-book.jpg" alt="Vintage deep-sea diver wearing headphones reading a book in a library" loading="lazy">
+        <div class="ed-tile-txt"><b>Audiobooks</b><small>Chapters found automatically, read offline &amp; free</small></div>
+      </a>
+      <a class="ed-tile" href="/pricing">
+        <img src="/img/hero-pricing.jpg" alt="Ancient marble bust wearing studio headphones behind a drum machine" loading="lazy">
+        <div class="ed-tile-txt"><b>Credits &amp; Plans</b><small>Free on-device voices forever · $3 packs &amp; Studio</small></div>
+      </a>
     </div>
   </section>
 

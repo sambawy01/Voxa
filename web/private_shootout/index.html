@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<title>Private Listening Room — ACE-Step 1.5 XL vs HeartMuLa 3B · Voxa Audio Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0a09;
+    --surface: #141210;
+    --surface-hi: #1c1916;
+    --border: rgba(212, 163, 106, 0.18);
+    --brass: #d4a36a;
+    --brass-dim: rgba(212, 163, 106, 0.12);
+    --teal: #5ec2b7;
+    --teal-dim: rgba(94, 194, 183, 0.12);
+    --text: #f3efe8;
+    --muted: #9a9184;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  .lock {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 163, 106, 0.32);
+    background: var(--brass-dim);
+    color: var(--brass);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: "Instrument Serif", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(32px, 6vw, 48px);
+    line-height: 1.08;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .lead {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 14.5px;
+    max-width: 68ch;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.active {
+    background: var(--brass-dim);
+    border-color: var(--brass);
+    color: var(--brass);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .stat.hm { border-color: rgba(94, 194, 183, 0.25); }
+  .stat-k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 4px; }
+  .stat-v { font-size: 14px; font-weight: 600; }
+  .stat.ace .stat-v { color: var(--brass); }
+  .stat.hm  .stat-v { color: var(--teal); }
+  .round {
+    margin-bottom: 20px;
+  }
+  .round-hdr {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 2px;
+  }
+  .round-title {
+    font-family: "Instrument Serif", Georgia, serif;
+    font-size: 22px;
+    font-weight: 400;
+  }
+  .round-seed {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .card.hm { border-color: rgba(94, 194, 183, 0.22); }
+  .card.playing { background: var(--surface-hi); border-color: var(--brass); }
+  .card.playing.hm { border-color: var(--teal); }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .eng {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--brass);
+  }
+  .card.hm .eng { color: var(--teal); }
+  .blind .eng { color: var(--text) !important; }
+  .meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  audio {
+    width: 100%;
+    height: 40px;
+    display: block;
+    margin-bottom: 10px;
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dl {
+    color: var(--brass);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(212, 163, 106, 0.3);
+    background: var(--brass-dim);
+  }
+  .card.hm .dl {
+    color: var(--teal);
+    border-color: rgba(94, 194, 183, 0.3);
+    background: var(--teal-dim);
+  }
+  .blind .dl {
+    color: var(--text) !important;
+    border-color: rgba(255,255,255,0.2) !important;
+    background: rgba(255,255,255,0.06) !important;
+  }
+  details {
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--brass);
+  }
+  .prompt-box {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    line-height: 1.55;
+  }
+  .prompt-box strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">Voxa Audio Lab · Listening Room</div>
+    <span class="lock">Private · Unlisted</span>
+  </div>
+
+  <h1>Velvet Afterhours — Club Mix Shootout</h1>
+  <p class="lead">
+    123 BPM · A minor · Deep House Club Mix with identical vocals, lyrics, and seeds (101 / 202 / 303 / 404).
+    Full 256k MP3 streaming with HTTP byte-range seeking — starting any track automatically pauses the others.
+  </p>
+
+  <div class="controls">
+    <button id="btn-blind" class="btn" type="button">Blind A/B Mode: Off</button>
+    <button id="btn-stop" class="btn" type="button">Stop All</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat ace">
+      <div class="stat-k">ACE-Step 1.5 XL (Voxa)</div>
+      <div class="stat-v">Modal L4 · 8.7–11.2s / track · 25.26 GB</div>
+    </div>
+    <div class="stat hm">
+      <div class="stat-k">HeartMuLa-oss-3B</div>
+      <div class="stat-v">Modal L40S · 34.3–48.6s warm · 22.40 GB</div>
+    </div>
+  </div>
+
+  <div id="rounds"></div>
+
+  <details>
+    <summary>View Shared Prompt, Tags &amp; Lyrics</summary>
+    <div class="prompt-box"><strong>ACE-Step Style Prompt:</strong>
+Deep house club mix, 123 BPM, 4/4 time, key of A minor, warm rolling sub-bassline, punchy four-on-the-floor 909 kick drum, crisp shuffled hi-hats and snappy rim claps, lush Rhodes electric piano stabs, hypnotic filtered analog synth pads, intimate sultry female lead vocal with airy studio plate reverb, sensual late-night Ibiza and Berlin club atmosphere, dynamic 4-bar DJ drum intro into verse, filtered riser build, explosive deep house chorus drop, clean club mastering
+
+<strong>HeartMuLa Style Tags:</strong>
+deep house, club mix, 123 bpm, female vocal, soulful, sultry, electronic, dance, rolling bassline, four-on-the-floor kick, rhodes piano, analog synth pads, late night, atmospheric, reverb, club
+
+<strong>Shared Lyrics:</strong>
+[Intro]
+
+[Verse]
+Neon spills across the floor at three AM
+Smoke and velvet, we don't care where we have been
+Heartbeat locked into the sub, you pull me close
+Every shadow in this room begins to glow
+
+[Pre-Chorus]
+Turn the lights down low, let the bassline breathe
+Feel the rhythm take control of you and me
+Hold it on the edge, don't let go tonight
+
+[Chorus]
+Meet me in the afterhours, lost inside the sound
+Heavy on the low end, feet off of the ground
+Ooh, we're glowing in the dark till the morning comes
+Meet me in the afterhours, moving just as one</div>
+  </details>
+</div>
+
+<script>
+const BASE = "/lab/shootout-7f9a3c2e8b14/audio/";
+const ROUNDS = [
+  {
+    round: 1, seed: 101,
+    tracks: [
+      { engine: "ace", name: "ACE-Step 1.5 XL · Take 1", file: "ace_take_1.mp3", dur: "1:28", gen: "11.2s", gpu: "L4" },
+      { engine: "hm",  name: "HeartMuLa 3B · Take 1",    file: "heartmula_take_1.mp3", dur: "1:05", gen: "108.9s*", gpu: "L40S" }
+    ]
+  },
+  {
+    round: 2, seed: 202,
+    tracks: [
+      { engine: "ace", name: "ACE-Step 1.5 XL · Take 2", file: "ace_take_2.mp3", dur: "1:28", gen: "8.7s", gpu: "L4" },
+      { engine: "hm",  name: "HeartMuLa 3B · Take 2",    file: "heartmula_take_2.mp3", dur: "1:20", gen: "40.1s", gpu: "L40S" }
+    ]
+  },
+  {
+    round: 3, seed: 303,
+    tracks: [
+      { engine: "ace", name: "ACE-Step 1.5 XL · Take 3", file: "ace_take_3.mp3", dur: "1:28", gen: "8.7s", gpu: "L4" },
+      { engine: "hm",  name: "HeartMuLa 3B · Take 3",    file: "heartmula_take_3.mp3", dur: "1:35", gen: "48.6s", gpu: "L40S" }
+    ]
+  },
+  {
+    round: 4, seed: 404,
+    tracks: [
+      { engine: "ace", name: "ACE-Step 1.5 XL · Take 4", file: "ace_take_4.mp3", dur: "1:28", gen: "8.7s", gpu: "L4" },
+      { engine: "hm",  name: "HeartMuLa 3B · Take 4",    file: "heartmula_take_4.mp3", dur: "1:06", gen: "34.3s", gpu: "L40S" }
+    ]
+  }
+];
+
+let blind = false;
+const allPlayers = [];
+const root = document.getElementById("rounds");
+
+function render() {
+  root.innerHTML = "";
+  allPlayers.length = 0;
+  ROUNDS.forEach(r => {
+    const sec = document.createElement("section");
+    sec.className = "round";
+    sec.innerHTML = `
+      <div class="round-hdr">
+        <div class="round-title">Round ${r.round}</div>
+        <div class="round-seed">Seed ${r.seed}</div>
+      </div>
+      <div class="pair"></div>
+    `;
+    const pair = sec.querySelector(".pair");
+    const items = blind && (r.round % 2 === 0) ? [r.tracks[1], r.tracks[0]] : r.tracks;
+    items.forEach((t, idx) => {
+      const card = document.createElement("div");
+      card.className = "card " + t.engine + (blind ? " blind" : "");
+      const label = blind ? `Track ${idx === 0 ? "A" : "B"} · Round ${r.round}` : t.name;
+      const meta = blind ? `${t.dur} · 256k MP3` : `${t.dur} · ${t.gpu} (${t.gen})`;
+      const url = BASE + t.file;
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="eng">${label}</span>
+          <span class="meta">${meta}</span>
+        </div>
+        <audio controls preload="metadata" src="${url}"></audio>
+        <div class="card-foot">
+          <span>256k Stereo MP3</span>
+          <a class="dl" href="${url}" download="Voxa_${t.file}">Download MP3</a>
+        </div>
+      `;
+      const audio = card.querySelector("audio");
+      allPlayers.push({ audio, card });
+      audio.addEventListener("play", () => {
+        allPlayers.forEach(p => {
+          if (p.audio !== audio) {
+            p.audio.pause();
+            p.card.classList.remove("playing");
+          }
+        });
+        card.classList.add("playing");
+      });
+      audio.addEventListener("pause", () => card.classList.remove("playing"));
+      audio.addEventListener("ended", () => card.classList.remove("playing"));
+      pair.appendChild(card);
+    });
+    root.appendChild(sec);
+  });
+}
+
+document.getElementById("btn-blind").addEventListener("click", (e) => {
+  blind = !blind;
+  e.target.classList.toggle("active", blind);
+  e.target.textContent = blind ? "Blind A/B Mode: On (Click to Reveal)" : "Blind A/B Mode: Off";
+  render();
+});
+
+document.getElementById("btn-stop").addEventListener("click", () => {
+  allPlayers.forEach(p => {
+    p.audio.pause();
+    p.card.classList.remove("playing");
+  });
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1559,6 +1559,21 @@ class Handler(BaseHTTPRequestHandler):
             ctype = {'.json': 'application/json; charset=utf-8', '.png': 'image/png'}.get(ext, 'application/octet-stream')
             with open(fpath, 'rb') as f:
                 return self._send(200, f.read(), ctype, {'Cache-Control': 'public, max-age=3600'})
+        if p in ('/lab/shootout-7f9a3c2e8b14', '/lab/shootout-7f9a3c2e8b14/'):
+            page_path = os.path.join(WEB_DIR, 'private_shootout', 'index.html')
+            if not os.path.isfile(page_path):
+                return self._send(404, {'error': 'not found'})
+            with open(page_path, 'rb') as f:
+                return self._send(200, f.read(), 'text/html; charset=utf-8', {
+                    'Cache-Control': 'private, no-store',
+                    'X-Robots-Tag': 'noindex, nofollow, noarchive',
+                })
+        m_shoot = re.fullmatch(r'/lab/shootout-7f9a3c2e8b14/audio/([a-z0-9_]+\.mp3)', p)
+        if m_shoot:
+            audio_path = os.path.join(WEB_DIR, 'private_shootout', 'audio', m_shoot.group(1))
+            if not os.path.isfile(audio_path):
+                return self._send(404, {'error': 'not found'})
+            return self._send_ranged(audio_path, 'audio/mpeg')
         m_img = re.fullmatch(r'/img/([a-z0-9_-]+\.(jpg|jpeg|png|webp|svg))', p)
         if m_img:
             img_path = os.path.join(WEB_DIR, 'img', m_img.group(1))

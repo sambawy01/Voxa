@@ -39,5 +39,10 @@
     });
     logos.classList.add('is-marquee');
   });
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.nav-more[open]').forEach(d => {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+  });
 })();
 </script>

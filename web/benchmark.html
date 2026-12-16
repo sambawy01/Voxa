@@ -92,20 +92,20 @@ table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
 <main class="wrap">
   <section class="bm-hero">
     <div>
-      <span class="eyebrow"><span class="dot"></span>Open-Source Audio Metrology · v2.3 · 108 Full-Length Songs (Incl. Suno 6.1 &amp; Lyria 4)</span>
+      <span class="eyebrow"><span class="dot"></span>Open-Source Audio Metrology · v2.3 · 162 Full-Length Songs · 9 Flagship Models</span>
       <h1 class="display" style="margin-top:12px">VOXA <span class="grad-text">DPR-100</span> Benchmark.</h1>
       <p class="lead">The first peer-reviewable <strong>DAW Production Readiness</strong> benchmark for AI music models. We audit full <code>150 s</code> multi-section songs across 6 studio genres for beat-grid lock, harmonic key obedience, bar symmetry, native multitrack stems, and broadcast True-Peak headroom.</p>
       <div class="bm-cta">
         <a class="primary" href="https://github.com/sambawy01/dpr-100" target="_blank" rel="noopener">Open-Source Repo (sambawy01/dpr-100) ↗</a>
-        <a class="secondary" href="/dpr100/dataset.json" download="voxa-dpr100-v23-108songs.json">Download 108-Song JSON Data</a>
+        <a class="secondary" href="/dpr100/dataset.json" download="voxa-dpr100-v23-162songs.json">Download 162-Song JSON Data</a>
         <a class="secondary" href="/music">Test Live on Voxa Music →</a>
       </div>
     </div>
     <div class="stat-grid">
-      <div class="stat-box"><b>108 Songs</b><span>6 genres × 3 seeds × 6 models</span></div>
-      <div class="stat-box"><b>4.8 Hours</b><span>Full multi-section vocal arrangements</span></div>
-      <div class="stat-box"><b>0 / 108 Grade A</b><span>No model outputs native stems yet</span></div>
-      <div class="stat-box"><b>MIT Open Source</b><span>Engine, prompts &amp; all 108 scorecards</span></div>
+      <div class="stat-box"><b>162 Songs</b><span>6 genres × 3 seeds × 9 models</span></div>
+      <div class="stat-box"><b>7.2 Hours</b><span>Full multi-section vocal arrangements</span></div>
+      <div class="stat-box"><b>0 / 162 Grade A</b><span>No model outputs native stems yet</span></div>
+      <div class="stat-box"><b>MIT Open Source</b><span>Engine, prompts &amp; all 162 scorecards</span></div>
     </div>
   </section>
 
@@ -292,18 +292,21 @@ table.bm-tbl td.num,table.bm-tbl th.num{text-align:right}
 
   <div class="sec-head">
     <div>
-      <h2>6. Full 108-Song Test Data Explorer</h2>
+      <h2>6. Full 162-Song Test Data Explorer</h2>
       <p>Every individual audited song from the <code>v2.3</code> dataset — filter by model or genre.</p>
     </div>
     <div class="filters">
       <select id="filter-model" aria-label="Filter by model">
-        <option value="all">All 6 Models (108 songs)</option>
+        <option value="all">All 9 Models (162 songs)</option>
         <option value="elevenlabs_v25">ElevenLabs music_v2_5</option>
         <option value="ace_xl">ACE-Step 1.5 XL-Turbo</option>
         <option value="lyria_4">Google Lyria 4</option>
-        <option value="suno_61">Suno 6.1 (NEW)</option>
+        <option value="suno_61">Suno 6.1</option>
         <option value="yue2_3b">YuE2-3B (Symbolic ABC)</option>
+        <option value="diffrhythm_2">DiffRhythm 2 (NEW)</option>
+        <option value="minimax_music3">MiniMax-Music 3 (NEW)</option>
         <option value="lyria_35">Google Lyria 3.5</option>
+        <option value="heartmula_3b">HeartMuLa-oss-3B (NEW)</option>
       </select>
       <select id="filter-genre" aria-label="Filter by genre">
         <option value="all">All 6 Genres</option>

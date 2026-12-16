@@ -12,7 +12,10 @@ const MODEL_LABELS = {
   lyria_4: 'Google Lyria 4',
   suno_61: 'Suno 6.1',
   yue2_3b: 'YuE2-3B (ABC)',
+  diffrhythm_2: 'DiffRhythm 2',
+  minimax_music3: 'MiniMax-Music 3',
   lyria_35: 'Google Lyria 3.5',
+  heartmula_3b: 'HeartMuLa-oss-3B',
 };
 const GENRE_KEYS = [
   'g1_deep_house',

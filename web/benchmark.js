@@ -9,6 +9,7 @@ const GENRE_LABELS = {
 const MODEL_LABELS = {
   elevenlabs_v25: 'ElevenLabs music_v2_5',
   ace_xl: 'ACE-Step 1.5 XL-Turbo',
+  lyria_4: 'Google Lyria 4',
   yue2_3b: 'YuE2-3B (ABC)',
   lyria_35: 'Google Lyria 3.5',
 };

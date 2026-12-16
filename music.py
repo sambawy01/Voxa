@@ -13,6 +13,8 @@ Key value-add layers over raw ACE-Step:
      routes `lego` / `extract` / `extract_pack` / `complete` to `xl-base` (`use_adg=True`).
   3. Atomic Credit Deduction & Automatic Refund on GPU failure via `credits_store.CreditLedger`.
 """
+import hashlib
+from xml.sax.saxutils import escape
 import base64
 import collections
 import io
@@ -201,25 +203,32 @@ def compute_dpr100_quick(wav_bytes, target_bpm=None, target_key=None, native_mul
     }
 
 
-def build_dawproject_bytes(title, bpm, stems_map):
+def build_dawproject_bytes(title, bpm, stems_map, *, audit=None):
     """Build a universal .dawproject ZIP archive (Bitwig, Studio One, Cubase, Voxa Forge)."""
     safe_title = re.sub(r'[<>&"\']', '', str(title or 'Voxa Track'))[:64]
     tempo = float(bpm or 120.0)
+    meter = 4 if audit is None else audit['meter']
+    if meter not in (3, 4) or not math.isfinite(tempo) or tempo <= 0:
+        raise ValueError('Invalid project transport')
+    media = []
     tracks_xml = []
     clips_xml = []
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED if audit is None else zipfile.ZIP_STORED) as zf:
         for idx, (sname, wav_bytes) in enumerate(stems_map.items(), start=1):
             fname = f'audio/{idx:02d}_{re.sub(r"[^a-zA-Z0-9_-]", "_", sname)}.wav'
             zf.writestr(fname, wav_bytes)
+            label = escape(re.sub(r'[\x00-\x1f]', ' ', sname), {'"': '&quot;'})
+            if audit is not None:
+                media.append(dict(path=fname, sha256=hashlib.sha256(wav_bytes).hexdigest()))
             tid = f'track_{idx}'
             tracks_xml.append(
-                f'    <Track id="{tid}" name="{sname}" contentType="audio">'
+                f'    <Track id="{tid}" name="{label}" contentType="audio">'
                 f'<Channel id="ch_{idx}" role="regular"/></Track>'
             )
             clips_xml.append(
                 f'      <Lanes track="{tid}"><Clips>'
-                f'<Clip time="0.0" name="{sname}"><Audio><File path="{fname}"/></Audio></Clip>'
+                f'<Clip time="0.0" name="{label}"><Audio><File path="{fname}"/></Audio></Clip>'
                 f'</Clips></Lanes>'
             )
         meta_xml = (
@@ -231,7 +240,7 @@ def build_dawproject_bytes(title, bpm, stems_map):
             '<Project version="1.0">\n'
             '  <Application name="Voxa Forge" version="2.3.0"/>\n'
             f'  <Transport><Tempo value="{tempo:.2f}" unit="bpm"/>'
-            '<TimeSignature numerator="4" denominator="4"/></Transport>\n'
+            f'<TimeSignature numerator="{meter}" denominator="4"/></Transport>\n'
             '  <Structure>\n' + '\n'.join(tracks_xml) + '\n  </Structure>\n'
             '  <Arrangement id="arr_1"><Lanes timeUnit="beats">\n'
             + '\n'.join(clips_xml) + '\n  </Lanes></Arrangement>\n'
@@ -239,6 +248,9 @@ def build_dawproject_bytes(title, bpm, stems_map):
         )
         zf.writestr('metadata.xml', meta_xml.encode('utf-8'))
         zf.writestr('project.xml', proj_xml.encode('utf-8'))
+        if audit is not None:
+            manifest = dict(version=1, media=media, session=audit)
+            zf.writestr('voxa/dpr.json', json.dumps(manifest, allow_nan=False))
     return buf.getvalue()
 
 

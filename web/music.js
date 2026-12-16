@@ -264,6 +264,23 @@ function selectDeck(name) {
   document.querySelectorAll('.deck-pane').forEach(p => { p.hidden = p.id !== 'deck-' + name; });
 }
 
+const ALBUM_COVERS = [
+  '/img/cover-cat.jpg',
+  '/img/cover-statue.jpg',
+  '/img/cover-grandma.jpg',
+  '/img/cover-knight.jpg',
+  '/img/cover-diver.jpg',
+  '/img/cover-desert.jpg',
+];
+
+function trackCoverUrl(track) {
+  if (track && track.cover_url) return track.cover_url;
+  const key = String((track && (track.id || track.title)) || '0');
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+  return ALBUM_COVERS[h % ALBUM_COVERS.length];
+}
+
 function setActiveTrack(track, opts = {}) {
   state.currentTrack = track;
   $('stage-card').hidden = false;
@@ -279,6 +296,7 @@ function setActiveTrack(track, opts = {}) {
       }
     });
   }
+  if ($('track-cover')) $('track-cover').src = trackCoverUrl(track);
   $('track-title').textContent = track.title || 'Untitled Track';
   const dprPill = $('dpr100-pill');
   if (dprPill) {
@@ -699,7 +717,6 @@ async function renderLibrary() {
     const li = document.createElement('li');
     if (isOpen) li.className = 'active';
     const when = tr.savedAt ? new Date(tr.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-
     const playBtn = document.createElement('button');
     playBtn.className = 'lib-play-idx';
     playBtn.type = 'button';
@@ -712,7 +729,10 @@ async function renderLibrary() {
 
     const main = document.createElement('div');
     main.className = 'lib-main';
-    main.innerHTML = `<div class="lib-title"><span>${tr.title || 'Untitled Track'}</span>${isOpen ? '<span class="lib-badge">ACTIVE</span>' : ''}${tr.voxaSoundtrack ? '<span class="lib-badge">PINNED</span>' : ''}</div><div class="lib-sub">${(tr.caption || '').slice(0, 72) || (when || '48 kHz Stereo')}</div>`;
+    main.style.display = 'flex';
+    main.style.alignItems = 'center';
+    main.style.gap = '10px';
+    main.innerHTML = `<img class="lib-art" style="width:40px;height:40px;border-radius:8px" src="${trackCoverUrl(tr)}" alt="" loading="lazy"><div style="min-width:0;flex:1"><div class="lib-title"><span>${tr.title || 'Untitled Track'}</span>${isOpen ? '<span class="lib-badge">ACTIVE</span>' : ''}${tr.voxaSoundtrack ? '<span class="lib-badge">PINNED</span>' : ''}</div><div class="lib-sub">${(tr.caption || '').slice(0, 72) || (when || '48 kHz Stereo')}</div></div>`;
 
     const bpmCell = document.createElement('span');
     bpmCell.className = 'lib-mono';

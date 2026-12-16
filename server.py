@@ -1559,6 +1559,19 @@ class Handler(BaseHTTPRequestHandler):
             ctype = {'.json': 'application/json; charset=utf-8', '.png': 'image/png'}.get(ext, 'application/octet-stream')
             with open(fpath, 'rb') as f:
                 return self._send(200, f.read(), ctype, {'Cache-Control': 'public, max-age=3600'})
+        m_img = re.fullmatch(r'/img/([a-z0-9_-]+\.(jpg|jpeg|png|webp|svg))', p)
+        if m_img:
+            img_path = os.path.join(WEB_DIR, 'img', m_img.group(1))
+            if not os.path.isfile(img_path):
+                return self._send(404, {'error': 'image not found'})
+            ext = m_img.group(2)
+            ctype = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
+                     'webp': 'image/webp', 'svg': 'image/svg+xml'}[ext]
+            with open(img_path, 'rb') as f:
+                return self._send(200, f.read(), ctype, {
+                    'Cache-Control': 'public, max-age=604800',
+                    'Cross-Origin-Resource-Policy': 'same-origin',
+                })
         if ON_DEVICE_ONLY and p in SERVER_VOICE_PAGES and not (billing.stripe_enabled() and p in ('/pricing', '/checkout')):
             return self._send(302, {'redirect': '/'}, extra={'Location': '/', 'Cache-Control': 'no-cache'})
         if p == '/api/episodes':

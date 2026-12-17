@@ -1,4 +1,4 @@
 [submodule "research/dpr-100"]
 	path = research/dpr-100
 	url = https://github.com/sambawy01/dpr-100.git
-	branch = research/beta53
+	branch = research/beta54

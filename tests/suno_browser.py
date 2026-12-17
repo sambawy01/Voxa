@@ -89,10 +89,22 @@ with sync_playwright() as p:
         )
 
     page.route("https://studio-api-prod.suno.com/**", oauth)
+    page.goto(base + "/api/suno/callback?error=access_denied")
+    page.wait_for_selector("a[href='/music#suno']")
+    assert page.url == base + "/api/suno/callback"
+    assert "cancelled" in page.locator("#message").text_content()
     page.goto(base + "/music#suno")
     page.locator("#su-connect").click()
     page.wait_for_selector("#su-research")
     assert "99 credits" in page.locator("#su-balance").text_content()
+    assert page.url == base + "/music#suno"
+    # A tab opened before the fix may still have the former fragment.
+    flow = f.handle("connect", {})
+    state = parse_qs(urlsplit(flow["url"]).query)["state"][0]
+    page.goto(base + "/api/suno/callback")
+    page.goto(base + "/music#suno?code=fixture&state=" + state, wait_until="commit")
+    page.wait_for_selector("#su-research")
+    assert not f.get("flow")
     assert page.url == base + "/music#suno"
     try:
         page.locator("#su-research").click()

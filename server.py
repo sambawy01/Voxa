@@ -1532,11 +1532,12 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self):
         p = urlparse(self.path).path
         if p == '/api/suno/callback':
-            from urllib.parse import urlencode
-            query = parse_qs(urlparse(self.path).query)
-            fields = {k: query.get(k, [''])[0] for k in ('code','state','error')}
-            return self._send(303, b'', extra={'Location': '/music#suno?' + urlencode(fields),
-                                               'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
+            with open(os.path.join(WEB_DIR, 'suno-return.html'), 'rb') as page:
+                return self._send(200, page.read(), 'text/html; charset=utf-8', {
+                    'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
+                    'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; "
+                                               "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
+                                               "frame-ancestors 'none'; form-action 'none'"})
         if p.startswith('/v1/') or p == '/mcp':
             return self._agent('GET')
         if p == '/openapi.json':
@@ -1615,6 +1616,21 @@ class Handler(BaseHTTPRequestHandler):
                 page = f.read()
             for key, value in web_values().items():
                 page = page.replace('{{' + key + '}}', value)
+            if p == '/music' and os.getenv('VOXA_INLINE_STUDIO') == '1':
+                # Keep the private preview usable when subresource requests time out.
+                def asset(filename):
+                    with open(os.path.join(WEB_DIR, filename), encoding='utf-8') as source:
+                        return source.read()
+                page = re.sub(r'<link [^>]*https://fonts[^>]*>', '', page)
+                page = re.sub(r'<link rel="stylesheet" href="/voxa.css[^"]*">',
+                              lambda _: '<style>' + asset('voxa.css') + '</style>', page)
+                script = asset('music.js')
+                for module in ('suno.js', 'music-logic.js'):
+                    ref = re.escape(module)
+                    script = re.sub(r"import [^;]+ from '[./]*" + ref + r"';",
+                                    lambda _: asset(module), script)
+                page = re.sub(r'<script type="module" src="/music.js[^"]*"></script>',
+                              lambda _: '<script type="module">' + script + '</script>', page)
             ctype = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
                      '.webmanifest': 'application/manifest+json'}.get(
                 os.path.splitext(name)[1], 'text/html; charset=utf-8')

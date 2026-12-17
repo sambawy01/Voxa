@@ -1,5 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<script>
+if (location.hash.startsWith('#suno?')) {
+  const fields = location.hash.slice(6);
+  history.replaceState(null, '', '/music#suno');
+  location.replace('/api/suno/callback#' + fields);
+}
+</script>
 <title>Voxa Music · Precision AI DAW &amp; Track Library — Voxa Audio Lab</title>
 {{HEAD}}<style>
 .wrap.music-wide{max-width:1360px;padding-top:16px}

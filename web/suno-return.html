@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connecting Suno · Voxa Forge</title>
+<style>
+body{background:#101114;color:#f4efe7;font:17px/1.5 system-ui;margin:12vh auto;max-width:32rem;padding:24px}
+small,a{color:#e4b574}h1{font-size:26px}
+</style></head><body>
+<small>VOXA FORGE / SUNO</small>
+<h1 id="title">Finishing sign-in…</h1>
+<p role="status" id="message">Checking your connection to Suno.</p>
+<a href="/music#suno" hidden>Return to Forge</a>
+<script>
+(async () => {
+ const params = new URLSearchParams(location.search || location.hash.slice(1));
+ history.replaceState(null,'','/api/suno/callback');
+ const title=document.getElementById('title'), message=document.getElementById('message');
+ const link=document.querySelector('a');
+ const fail = reason => {
+   title.textContent='Sign-in unfinished';
+   message.textContent=reason;
+   link.hidden=false;
+ };
+ if(params.get('error')) return fail('Suno authorization was cancelled. Return to Forge to try again.');
+ if(!params.get('state') || !params.get('code')) return fail('Return to Forge to check your connection or start a new sign-in.');
+ try {
+   const headers={'Content-Type':'application/json'};
+   const token=localStorage.getItem('voxa-access-token');
+   if(token) headers.Authorization='Bearer '+token;
+   const response=await fetch('/api/suno/callback',{method:'POST',headers,cache:'no-store',
+     signal:AbortSignal.timeout(30000),
+     body:JSON.stringify({code:params.get('code'),state:params.get('state')})});
+   const data=await response.json();
+   if(!response.ok || !data.connected) return fail(data.error || 'Return to Forge and reconnect Suno.');
+   title.textContent='Suno connected';
+   message.textContent='Opening your studio…';
+   link.hidden=false;
+   location.replace(link.href);
+ } catch {
+   fail('Could not confirm sign-in. Return to Forge and check your balance before reconnecting.');
+ }
+})();
+</script></body></html>

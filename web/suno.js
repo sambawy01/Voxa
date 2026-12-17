@@ -130,17 +130,9 @@ export function mountSuno({authHeaders, openAuthModal, activate, download}) {
     say('Provenance exported.');
   });
   const hash=location.hash;
-  if (hash.startsWith('#suno')) {
+  if (hash === '#suno') {
     panel.open=true;
-    history.replaceState(null,'',location.pathname+'#suno');
-    run(async()=>{
-      if (hash.startsWith('#suno?')) {
-        const params=new URLSearchParams(hash.slice(6));
-        if (params.has('error') && params.get('error')) throw Error('Sign-in cancelled.');
-        await api('callback',Object.fromEntries(params));
-      }
-      await refresh();
-    });
+    run(refresh);
   }
   panel.ontoggle=()=>{ if(panel.open) run(refresh); };
 }

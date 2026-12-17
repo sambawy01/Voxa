@@ -15,29 +15,47 @@ export function mountSuno({authHeaders, openAuthModal, activate, download}) {
   const panel = document.getElementById('suno');
   const say = text => { el('message').textContent = text; };
   let busy = false;
+  let lookup;
+  const returned = new URLSearchParams(location.search).get('connected') === 'suno';
+  if (returned) history.replaceState(null,'','/music#suno');
   let next;
   let current;
-  const api = async (action, body={}) => {
+  const api = async (action, body={}, signal) => {
     const res = await fetch('/api/suno/'+action, {
       method:'POST', headers:{...authHeaders(), 'Content-Type':'application/json'},
-      body:JSON.stringify(body), cache:'no-store'
+      body:JSON.stringify(body), cache:'no-store',
+      signal:signal || AbortSignal.timeout(['status','connect'].includes(action) ? 12000 : 120000)
     });
     if (res.ok && res.headers.get('Content-Type') === 'application/octet-stream') return unpack(await res.arrayBuffer());
     const data = await res.json();
     if (!res.ok) {
-      if (res.status===403 && data.error?.includes('Sign in')) openAuthModal(() => run(refresh));
+      if (res.status===403 && data.error?.includes('Sign in')) openAuthModal(check);
       throw Error(data.error || 'Suno unavailable');
     }
     return data;
   };
   async function run(fn) {
     if (busy) return;
+    lookup?.abort();
     busy = true;
-    panel.inert = true;
-    say('Checking Suno…');
+    const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
+    buttons.forEach(b=>b.disabled=true);
+    say('Contacting Suno…');
     try { await fn(); }
-    catch (e) { say(e.message+' Use Refresh to check pending requests.'); }
-    finally { busy = false; panel.inert = false; }
+    catch (e) { say(e.name==='TimeoutError' ? 'Request timed out. Refresh before retrying.' : e.message); }
+    finally { busy=false; buttons.forEach(b=>b.disabled=false); }
+  }
+  async function check() {
+    if(busy) return;
+    lookup?.abort();
+    const request=lookup=new AbortController();
+    const timeout=setTimeout(()=>request.abort(),10000);
+    say(returned ? 'Suno authorization saved. Loading balance…' : 'Checking balance… You can still connect.');
+    try { await refresh(request.signal); }
+    catch(e) {
+      if(request===lookup && !busy) say(request.signal.aborted ?
+        'Balance check timed out. Refresh to retry or choose Connect Suno.' : e.message);
+    } finally { clearTimeout(timeout); }
   }
   function button(parent, label, action) {
     const b = document.createElement('button');
@@ -76,8 +94,9 @@ export function mountSuno({authHeaders, openAuthModal, activate, download}) {
   function balance(d) {
     el('balance').textContent=d.connected ? d.credits+' credits · '+(d.downloads ?? '—')+' downloads' : 'Personal account';
   }
-  async function refresh() {
-    const d=await api('status');
+  async function refresh(signal) {
+    const d=await api('status',{},signal);
+    if (signal?.aborted) return;
     balance(d);
     el('connect').hidden=!!d.connected;
     el('disconnect').hidden=el('studio').hidden=!d.connected;
@@ -109,8 +128,12 @@ export function mountSuno({authHeaders, openAuthModal, activate, download}) {
     }
     say('Connected. Each generation uses your personal Suno credits.');
   }
-  el('connect').onclick=()=>run(async()=>{location.assign((await api('connect')).url);});
-  el('refresh').onclick=()=>run(refresh);
+  el('connect').onclick=()=>run(async()=>{
+    say('Opening Suno sign-in…');
+    const d=await api('connect');
+    location.assign(d.url);
+  });
+  el('refresh').onclick=check;
   el('disconnect').onclick=()=>run(async()=>{
     const d=await api('disconnect');
     await refresh();
@@ -132,7 +155,6 @@ export function mountSuno({authHeaders, openAuthModal, activate, download}) {
   const hash=location.hash;
   if (hash === '#suno') {
     panel.open=true;
-    run(refresh);
   }
-  panel.ontoggle=()=>{ if(panel.open) run(refresh); };
+  panel.ontoggle=()=>{ if(panel.open) check(); };
 }

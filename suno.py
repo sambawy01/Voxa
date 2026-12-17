@@ -14,7 +14,7 @@ import time
 import uuid
 from contextlib import closing
 from pathlib import Path
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 from cryptography.fernet import Fernet
@@ -172,11 +172,18 @@ class Forge:
         if os.getenv("SUNO_CLIENT_SECRET"):
             payload["client_secret"] = os.environ["SUNO_CLIENT_SECRET"]
         response = httpx.post(OAUTH + "token/", data=payload, timeout=20)
-        require(
-            response.is_success,
-            "Suno authorization expired. Reconnect your account.",
-            401,
-        )
+        if not response.is_success:
+            try:
+                error = response.json().get("error")
+            except (ValueError, AttributeError):
+                error = None
+            reason = {
+                "invalid_grant": "The Suno code expired or was already used. Start a fresh sign-in.",
+                "invalid_client": "Suno rejected the Forge client registration.",
+                "invalid_target": "Suno rejected the requested resource.",
+                "invalid_scope": "Suno rejected the requested permissions.",
+            }.get(error, f"Suno token exchange failed (HTTP {response.status_code}).")
+            raise Error(reason, 401)
         data = response.json()
         self.put(
             "token",
@@ -205,6 +212,9 @@ class Forge:
         return data
 
     def handle(self, action, body):
+        if action == "connect":
+            # Local state only. A slow provider balance lookup must not block consent.
+            return self._handle(action, body)
         with LOCKS[hash(self.user) % len(LOCKS)]:
             return self._handle(action, body)
 
@@ -484,3 +494,30 @@ def serve(h, action):
             {"error": "Suno request failed. Refresh before retrying."},
             extra=headers,
         )
+
+def finish_login(h):
+    """Complete the cookie-authenticated redirect without loading the studio or a second POST."""
+    import html
+    headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+               "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}
+    try:
+        query = parse_qs(urlsplit(h.path).query)
+        require("error" not in query, "Suno authorization was cancelled.")
+        user = h._identity().user
+        require(user, "Your Forge session expired. Sign back in to Forge before connecting Suno.")
+        require(all(len(query.get(k, [])) == 1 for k in ("code", "state")), "Missing Suno sign-in details.")
+        Forge(user).handle("callback", {k:query[k][0] for k in ("code", "state")})
+        return h._send(303, b"", extra={**headers, "Location": "/music?connected=suno#suno"})
+    except Error as exc:
+        reason = str(exc)
+    except httpx.TimeoutException:
+        reason = "The Suno token server timed out. Please start a fresh sign-in."
+    except httpx.HTTPError:
+        reason = "Forge could not reach the Suno token server."
+    except Exception:
+        reason = "Forge could not store the Suno authorization."
+    return h._send(200, '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'
+                   '<title>Forge · Suno</title><body style="background:#101114;color:white;font:18px system-ui;padding:8%">'
+                   '<h1>Sign-in unfinished</h1><p role="status">' + html.escape(reason) +
+                   '</p><a style="color:#e4b574" href="/music#suno">Return to Forge</a></body>',
+                   'text/html; charset=utf-8', headers)

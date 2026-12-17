@@ -91,9 +91,18 @@ with sync_playwright() as p:
     page.route("https://studio-api-prod.suno.com/**", oauth)
     page.goto(base + "/api/suno/callback?error=access_denied")
     page.wait_for_selector("a[href='/music#suno']")
-    assert page.url == base + "/api/suno/callback"
-    assert "cancelled" in page.locator("#message").text_content()
+    assert "code=" not in page.url
+    assert "cancelled" in page.locator("[role=status]").text_content()
+    page.add_init_script("""if(!sessionStorage.getItem("tested") && location.hash==='#suno' && !location.search) {
+      sessionStorage.setItem("tested","1"); const send=window.fetch;
+      window.fetch=(url,opts)=>url==='/api/suno/status' ?
+        new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>reject(opts.signal.reason))) :
+        send(url,opts);
+    }""")
     page.goto(base + "/music#suno")
+    page.wait_for_function("document.querySelector('#su-message').textContent.includes('Checking balance')")
+    assert page.locator('#su-connect').is_enabled()
+    assert page.locator('#su-connect').evaluate("b=>getComputedStyle(b).cursor")=="pointer"
     page.locator("#su-connect").click()
     page.wait_for_selector("#su-research")
     assert "99 credits" in page.locator("#su-balance").text_content()

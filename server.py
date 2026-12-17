@@ -1532,6 +1532,9 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self):
         p = urlparse(self.path).path
         if p == '/api/suno/callback':
+            if urlparse(self.path).query:
+                import suno
+                return suno.finish_login(self)
             with open(os.path.join(WEB_DIR, 'suno-return.html'), 'rb') as page:
                 return self._send(200, page.read(), 'text/html; charset=utf-8', {
                     'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',

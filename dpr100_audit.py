@@ -458,6 +458,8 @@ def audit_audio_payload(
     for name, raw in files.items():
         if name.lower().endswith('.zip') or raw[:4] == b'PK\x03\x04':
             with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                if len(zf.infolist()) > 64 or sum(i.file_size for i in zf.infolist()) > 160*1024*1024:
+                    raise ValueError("Stem archive too large")
                 for info in zf.infolist():
                     if info.is_dir() or os.path.basename(info.filename).startswith('.'):
                         continue
@@ -467,6 +469,8 @@ def audit_audio_payload(
         else:
             expanded[name] = raw
 
+    if len(expanded)>8 or sum(map(len,expanded.values()))>160*1024*1024:
+        raise ValueError("Select at most eight audio files under 160 MiB combined")
     if not expanded:
         raise ValueError('No supported audio files (.wav, .flac, .ogg, .mp3) found')
 

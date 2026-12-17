@@ -538,6 +538,11 @@ details.drawer[open] summary::after{content:'▴'}
           </div>
           <input id="lib-search" class="crate-search" type="text" placeholder="Filter by title, key, BPM…" aria-label="Filter collection">
         </div>
+        <div class="row" style="margin:12px 0">
+          <button type="button" class="small" id="sync-push">Sync current track to account</button>
+          <button type="button" class="small" id="sync-pull">Get synced tracks</button>
+          <span id="sync-status" role="status">Imported audio remains on this device.</span>
+        </div>
         <div class="crate-cols" aria-hidden="true">
           <span>#</span>
           <span>Title</span>

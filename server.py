@@ -170,7 +170,7 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
 PLAIN_PAGES = {'/checkout', '/music', '/forge', '/benchmark', '/dpr100'}
-WEB_PAGES = {'/suno.js': 'suno.js', '/': 'forge.html', '/speak': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
+WEB_PAGES = {'/forge-library.js': 'forge-library.js', '/suno.js': 'suno.js', '/': 'forge.html', '/speak': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
              '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js', '/forge': 'forge.html',
@@ -1628,7 +1628,7 @@ class Handler(BaseHTTPRequestHandler):
                 page = re.sub(r'<link rel="stylesheet" href="/voxa.css[^"]*">',
                               lambda _: '<style>' + asset('voxa.css') + '</style>', page)
                 script = asset('music.js')
-                for module in ('suno.js', 'music-logic.js'):
+                for module in ('suno.js', 'music-logic.js', 'forge-library.js'):
                     ref = re.escape(module)
                     script = re.sub(r"import [^;]+ from '[./]*" + ref + r"';",
                                     lambda _: asset(module), script)
@@ -2072,6 +2072,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self):
         p = urlparse(self.path).path
+        if p == '/api/library':
+            import forge_library
+            return forge_library.serve(self, DATA_DIR)
         if p.startswith('/api/suno/'):
             import suno
             return suno.serve(self, p.removeprefix('/api/suno/'))

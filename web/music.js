@@ -1,3 +1,4 @@
+import {mountTransfers} from './forge-library.js';
 import {mountSuno} from './suno.js';
 import {
   ALL_STEMS,
@@ -1319,3 +1320,5 @@ async function init() {
 
 init();
 mountSuno({authHeaders, openAuthModal, activate:setActiveTrack, download:triggerBlobDownload});
+
+mountTransfers({current:()=>state.currentTrack,headers:authHeaders,save:saveTrackToLibrary,refresh:renderLibrary,confirmPush:message=>window.confirm(message)});

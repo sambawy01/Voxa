@@ -96,7 +96,8 @@ COPY vendor/zonos-studio /app/static/zonos-studio-a50e141
 # Everything is local now; fail fast rather than reach the network at runtime.
 ENV HF_HUB_OFFLINE=1
 
-COPY server.py billing.py credits_store.py dpr100_audit.py dpr100_store.py music.py podcast.py agentapi.py analytics.py episodes.py voices.json /app/
+RUN pip install --no-cache-dir mcp==1.26.0
+COPY suno.py server.py billing.py credits_store.py dpr100_audit.py dpr100_store.py music.py podcast.py agentapi.py analytics.py episodes.py voices.json /app/
 COPY web /app/web
 
 EXPOSE 8080

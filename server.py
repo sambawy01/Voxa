@@ -170,7 +170,7 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
 PLAIN_PAGES = {'/checkout', '/music', '/forge', '/benchmark', '/dpr100'}
-WEB_PAGES = {'/': 'forge.html', '/speak': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
+WEB_PAGES = {'/suno.js': 'suno.js', '/': 'forge.html', '/speak': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
              '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js', '/forge': 'forge.html',
@@ -1531,6 +1531,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _get(self):
         p = urlparse(self.path).path
+        if p == '/api/suno/callback':
+            from urllib.parse import urlencode
+            query = parse_qs(urlparse(self.path).query)
+            fields = {k: query.get(k, [''])[0] for k in ('code','state','error')}
+            return self._send(303, b'', extra={'Location': '/music#suno?' + urlencode(fields),
+                                               'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
         if p.startswith('/v1/') or p == '/mcp':
             return self._agent('GET')
         if p == '/openapi.json':
@@ -2047,6 +2053,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self):
         p = urlparse(self.path).path
+        if p.startswith('/api/suno/'):
+            import suno
+            return suno.serve(self, p.removeprefix('/api/suno/'))
         if p.startswith('/v1/') or p == '/mcp':
             return self._agent('POST')
         if p == '/api/hit':   # "audio made" on a page: the event's name only, never any text

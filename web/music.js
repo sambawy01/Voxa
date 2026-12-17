@@ -1,3 +1,4 @@
+import {mountSuno} from './suno.js';
 import {
   ALL_STEMS,
   analyzePromptLive,
@@ -283,6 +284,11 @@ function trackCoverUrl(track) {
 }
 
 function setActiveTrack(track, opts = {}) {
+  if (state.currentTrack?.suno && state.currentTrack !== track) {
+    URL.revokeObjectURL(state.currentTrack.audio_url);
+    URL.revokeObjectURL(state.currentTrack.dawproject_url);
+  }
+  $('open-forge-btn').textContent = track.suno ? 'Download Forge project' : 'Open in Voxa Forge → Ableton';
   state.currentTrack = track;
   $('stage-card').hidden = false;
   state.waveformPeaks = Array.isArray(track.peaks) && track.peaks.length >= 64 ? track.peaks : [];
@@ -304,7 +310,7 @@ function setActiveTrack(track, opts = {}) {
     if (track.dpr100 && typeof track.dpr100.score === 'number') {
       const d = track.dpr100;
       dprPill.hidden = false;
-      dprPill.textContent = `DPR-100 ${d.score.toFixed(1)} (${d.grade}) · ${d.true_peak_dbtp >= 0 ? '+' : ''}${d.true_peak_dbtp} dBTP · ${d.lufs} LUFS${d.clipped ? ' ⚠ CLIP' : ''}`;
+      dprPill.textContent = (track.suno ? 'Preview · ' : '') + `DPR-100 ${d.score.toFixed(1)} (${d.grade}) · ${d.true_peak_dbtp >= 0 ? '+' : ''}${d.true_peak_dbtp} dBTP · ${d.lufs} LUFS${d.clipped ? ' ⚠ CLIP' : ''}`;
       dprPill.style.borderColor = d.clipped ? 'rgba(248,113,113,.55)' : 'rgba(52,211,153,.45)';
       dprPill.style.color = d.clipped ? '#fca5a5' : '#6ee7b7';
     } else {
@@ -1228,6 +1234,11 @@ async function init() {
   $('open-forge-btn')?.addEventListener('click', () => {
     const tr = state.currentTrack;
     if (!tr) return;
+    if (tr.suno) {
+      $('dl-dawproject-btn').click();
+      $('export-status').textContent = 'Open the downloaded project in Forge Desktop.';
+      return;
+    }
     const params = new URLSearchParams({
       track: tr.id || '',
       title: tr.title || 'Voxa Track',
@@ -1278,6 +1289,7 @@ async function init() {
   });
   $('logout-btn').addEventListener('click', async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
+    if ($('suno').open || !$('su-studio').hidden || state.currentTrack?.suno) { location.replace('/music'); return; }
     refreshCredits();
   });
   $('portal-btn').addEventListener('click', async () => {
@@ -1306,3 +1318,4 @@ async function init() {
 }
 
 init();
+mountSuno({authHeaders, openAuthModal, activate:setActiveTrack, download:triggerBlobDownload});

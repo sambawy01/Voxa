@@ -141,6 +141,32 @@ details.drawer[open] summary::after{content:'▴'}
     </div>
   </div>
 
+  <details id="suno" style="background:var(--panel,#141517);border:1px solid #ffffff26;border-radius:16px;padding:16px;margin:12px 0 22px">
+    <summary style="cursor:pointer">Connected engines &nbsp; / &nbsp; <b>Suno</b> &nbsp; <span id="su-balance" class="dim">Personal account</span></summary>
+    <div class="row" style="margin:14px 0">
+      <button type="button" class="small accent" id="su-connect">Connect Suno</button>
+      <button type="button" class="small" id="su-refresh">Refresh</button>
+      <button type="button" class="small" id="su-disconnect" hidden>Disconnect</button>
+    </div>
+    <p id="su-message" role="status" aria-live="polite">Sign in with your own Suno account. Generation uses your Suno credits.</p>
+    <div id="su-exports" hidden></div>
+    <div id="su-studio" hidden>
+      <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))">
+        <div style="display:grid;gap:10px">
+          <label>Model <select id="su-model"></select></label>
+          <input id="su-title" maxlength="100" placeholder="Track title" aria-label="Track title">
+          <textarea id="su-style" maxlength="1000" rows="3" aria-label="Style" placeholder="Describe the style, instrumentation and tempo"></textarea>
+          <textarea id="su-lyrics" maxlength="5000" rows="5" aria-label="Lyrics" placeholder="Lyrics · leave blank for instrumental"></textarea>
+          <button type="button" class="accent" id="su-create">Generate two takes</button>
+          <button type="button" id="su-research" hidden></button>
+        </div>
+        <div><b>Render history</b><p class="dim">Import a finished WAV to the stage. Export its original audio and provenance for research.</p>
+          <button type="button" class="small" id="su-ledger">Save job ledger</button>
+          <div id="su-jobs" style="max-height:370px;overflow:auto"></div>
+        </div>
+      </div>
+    </div>
+  </details>
   <div class="ed-split" style="margin-bottom:4px">
     <div style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font:400 clamp(36px,4.8vw,54px)/1.03 var(--font-serif);letter-spacing:-.02em;color:#f6f4ef">Make studio music in seconds.</h2>

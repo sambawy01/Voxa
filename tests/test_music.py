@@ -107,6 +107,27 @@ class MusicHTTPAndMCPTest(ServerTestCase):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read().decode())
 
+    def test_24bit_downloads(self):
+        try:
+            import soundfile as sf
+            import numpy as np
+        except ImportError:
+            self.skipTest('Install soundfile and NumPy to test exports')
+        samples = np.stack([np.arange(44100), -np.arange(44100)], axis=1) / 8388608
+        source = io.BytesIO()
+        sf.write(source, samples, 44100, format='WAV', subtype='PCM_24')
+        for fmt in ('flac', 'aiff', 'wav24'):
+            with self.subTest(fmt=fmt):
+                req = urllib.request.Request(
+                    self.base + '/api/music/convert?format=' + fmt,
+                    data=source.getvalue(), headers={'Content-Type': 'audio/wav'})
+                with urllib.request.urlopen(req, timeout=10) as response:
+                    restored = response.read()
+                self.assertEqual(sf.info(io.BytesIO(restored)).subtype, 'PCM_24')
+                decoded, rate = sf.read(io.BytesIO(restored))
+                self.assertEqual(rate, 44100)
+                np.testing.assert_array_equal(samples, decoded)
+
     def _poll_music(self, job_id):
         for _ in range(80):
             code, j = self._req('GET', f'/api/music/job/{job_id}')

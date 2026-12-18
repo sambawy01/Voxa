@@ -128,6 +128,15 @@ class MusicHTTPAndMCPTest(ServerTestCase):
                 self.assertEqual(rate, 44100)
                 np.testing.assert_array_equal(samples, decoded)
 
+        # Never report a successful archive if the source upload ended early.
+        for fmt in ('wav', 'flac', 'mp3'):
+            req = urllib.request.Request(
+                self.base + '/api/music/convert?format=' + fmt,
+                data=source.getvalue()[:-32], headers={'Content-Type': 'audio/wav'})
+            with self.assertRaises(urllib.error.HTTPError) as rejected:
+                urllib.request.urlopen(req, timeout=10)
+            self.assertEqual(rejected.exception.code, 400)
+
     def _poll_music(self, job_id):
         for _ in range(80):
             code, j = self._req('GET', f'/api/music/job/{job_id}')

@@ -1419,8 +1419,43 @@ def transcode_audio(wav_bytes, fmt='wav'):
     if fmt not in AUDIO_FORMATS:
         raise MusicError(f'Unsupported audio format: {fmt}', 400)
     ctype, ext, _ = AUDIO_FORMATS[fmt]
-    if fmt == 'wav' and wav_bytes[:4] in (b'RIFF', b'RF64') and wav_bytes[8:12] == b'WAVE':
-        return wav_bytes, ctype, ext
+    if not wav_bytes:
+        raise MusicError('Empty audio. Import the source again.')
+    if wav_bytes[:4] in (b'RIFF', b'RF64'):
+        # libsndfile decodes a truncated WAV without necessarily reporting an error.
+        # Check both the RIFF envelope and the actual data chunk before any export.
+        if len(wav_bytes) < 12 or wav_bytes[8:12] != b'WAVE':
+            raise MusicError('Invalid WAV header.')
+        unknown = 0xffffffff
+        size = struct.unpack_from('<I', wav_bytes, 4)[0]
+        end = len(wav_bytes) if size == unknown else size + 8
+        if end > len(wav_bytes):
+            raise MusicError('Truncated WAV. Import the complete recording.')
+        pos, alignment, rf64_size = 12, 0, None
+        while pos + 8 <= end:
+            kind, length = struct.unpack_from('<4sI', wav_bytes, pos)
+            pos += 8
+            if kind == b'data' and length == unknown:
+                length = rf64_size if rf64_size is not None else end - pos
+            if pos + length > end:
+                raise MusicError('Truncated WAV chunk. Import the complete recording.')
+            if kind == b'ds64' and length >= 16:
+                rf64_size = struct.unpack_from('<Q', wav_bytes, pos + 8)[0]
+            if kind == b'fmt ' and length >= 16:
+                codec, channels, rate, _, alignment, bits = struct.unpack_from('<HHIIHH', wav_bytes, pos)
+                if not channels or not rate or not alignment:
+                    raise MusicError('Invalid WAV channel count, sample rate or frame size.')
+                if codec in (1, 3, 65534) and alignment != channels * ((bits + 7) // 8):
+                    raise MusicError('WAV frame size does not match its sample format.')
+            if kind == b'data':
+                if not alignment or not length or length % alignment:
+                    raise MusicError('WAV has no complete audio or ends in a partial frame.')
+                break
+            pos += length + (length & 1)
+        else:
+            raise MusicError('WAV audio data is missing.')
+        if fmt == 'wav':
+            return wav_bytes, ctype, ext
 
     # MP3 via lameenc (fast, zero-subprocess)
     if fmt in ('mp3', 'mp3_192'):
@@ -1470,4 +1505,3 @@ def transcode_audio(wav_bytes, fmt='wav'):
     if fmt == 'm4a':
         raise MusicError('M4A requires FFmpeg with AAC support. Choose WAV or MP3.', 501)
     raise MusicError(f'No working {fmt.upper()} encoder. Check the source file and installed codecs.', 501)
-

@@ -1,0 +1,502 @@
+{
+ "U001": [
+  "music-chat",
+  "Starter prompt",
+  "F18-09"
+ ],
+ "U002": [
+  "music-chat",
+  "Free prompt",
+  "F18-09"
+ ],
+ "U003": [
+  "music-chat",
+  "Play reply",
+  "F18-09"
+ ],
+ "U004": [
+  "music-chat",
+  "Loop reply",
+  "F18-09"
+ ],
+ "U005": [
+  "music-chat",
+  "Take history",
+  "F18-09"
+ ],
+ "U006": [
+  "music-chat",
+  "Select response text",
+  "F18-09"
+ ],
+ "U007": [
+  "music-chat",
+  "Clip menu context",
+  "F18-09"
+ ],
+ "U008": [
+  "music-chat",
+  "Edit follow-up context",
+  "F18-09"
+ ],
+ "U009": [
+  "music-chat",
+  "Add menu MIDI capture",
+  "F18-10"
+ ],
+ "U010": [
+  "music-chat",
+  "Piano roll view",
+  "F18-10"
+ ],
+ "U011": [
+  "music-chat",
+  "Move note",
+  "F18-10"
+ ],
+ "U012": [
+  "music-chat",
+  "Resize note",
+  "F18-10"
+ ],
+ "U013": [
+  "music-chat",
+  "Delete key",
+  "F18-10"
+ ],
+ "U014": [
+  "music-chat",
+  "Backspace key",
+  "F18-10"
+ ],
+ "U015": [
+  "music-chat",
+  "Sheet view",
+  "F18-11"
+ ],
+ "U016": [
+  "music-chat",
+  "Note click audition",
+  "F18-11"
+ ],
+ "U017": [
+  "music-chat",
+  "Playback highlighting",
+  "F18-11"
+ ],
+ "U018": [
+  "music-chat",
+  "Sixteenth grid",
+  "F18-11"
+ ],
+ "U019": [
+  "music-chat",
+  "32-bar display limit and full playback",
+  "F18-11"
+ ],
+ "U020": [
+  "music-chat",
+  "First audio gesture",
+  "F0-01"
+ ],
+ "U021": [
+  "music-chat",
+  "Missing Gemini key",
+  "F0-01"
+ ],
+ "U022": [
+  "music-chat",
+  "Provider failure",
+  "F0-01"
+ ],
+ "U023": [
+  "music-chat",
+  "Accessibility and focus",
+  "F0-01"
+ ],
+ "U024": [
+  "music-chat",
+  "Additional settings and shortcuts",
+  "F0-01"
+ ],
+ "U025": [
+  "harmony-coach",
+  "Starter prompt",
+  "F19-02"
+ ],
+ "U026": [
+  "harmony-coach",
+  "Custom learning goal",
+  "F19-02"
+ ],
+ "U027": [
+  "harmony-coach",
+  "Surprise prompt",
+  "F19-02"
+ ],
+ "U028": [
+  "harmony-coach",
+  "Experience",
+  "F19-02"
+ ],
+ "U029": [
+  "harmony-coach",
+  "Taste",
+  "F19-02"
+ ],
+ "U030": [
+  "harmony-coach",
+  "Practice time",
+  "F19-02"
+ ],
+ "U031": [
+  "harmony-coach",
+  "Hear voicing",
+  "F19-02"
+ ],
+ "U032": [
+  "harmony-coach",
+  "Play screen keyboard",
+  "F19-02"
+ ],
+ "U033": [
+  "harmony-coach",
+  "Play computer keys",
+  "F19-02"
+ ],
+ "U034": [
+  "harmony-coach",
+  "Play MIDI",
+  "F19-02"
+ ],
+ "U035": [
+  "harmony-coach",
+  "Pitch feedback",
+  "F19-02"
+ ],
+ "U036": [
+  "harmony-coach",
+  "Timing feedback",
+  "F19-02"
+ ],
+ "U037": [
+  "harmony-coach",
+  "First audio gesture",
+  "F0-01"
+ ],
+ "U038": [
+  "harmony-coach",
+  "Missing Gemini key",
+  "F0-01"
+ ],
+ "U039": [
+  "harmony-coach",
+  "Provider failure",
+  "F0-01"
+ ],
+ "U040": [
+  "harmony-coach",
+  "Accessibility and focus",
+  "F0-01"
+ ],
+ "U041": [
+  "harmony-coach",
+  "Additional settings and shortcuts",
+  "F0-01"
+ ],
+ "U042": [
+  "jazz-trio",
+  "Select piano",
+  "F20-01"
+ ],
+ "U043": [
+  "jazz-trio",
+  "Select upright bass",
+  "F20-01"
+ ],
+ "U044": [
+  "jazz-trio",
+  "Select kit",
+  "F20-01"
+ ],
+ "U045": [
+  "jazz-trio",
+  "Computer keys",
+  "F20-01"
+ ],
+ "U046": [
+  "jazz-trio",
+  "On-screen keys",
+  "F20-01"
+ ],
+ "U047": [
+  "jazz-trio",
+  "Toggle instruments",
+  "F20-01"
+ ],
+ "U048": [
+  "jazz-trio",
+  "Toggle spotlights",
+  "F20-01"
+ ],
+ "U049": [
+  "jazz-trio",
+  "Drag camera",
+  "F20-01"
+ ],
+ "U050": [
+  "jazz-trio",
+  "Settings MIDI",
+  "F20-01"
+ ],
+ "U051": [
+  "jazz-trio",
+  "Note labels",
+  "F20-01"
+ ],
+ "U052": [
+  "jazz-trio",
+  "Jukebox",
+  "F20-02"
+ ],
+ "U053": [
+  "jazz-trio",
+  "After Hours",
+  "F20-02"
+ ],
+ "U054": [
+  "jazz-trio",
+  "Window Light",
+  "F20-02"
+ ],
+ "U055": [
+  "jazz-trio",
+  "Side Street Bossa",
+  "F20-02"
+ ],
+ "U056": [
+  "jazz-trio",
+  "Track filter",
+  "F20-02"
+ ],
+ "U057": [
+  "jazz-trio",
+  "Custom arrangement",
+  "F20-02"
+ ],
+ "U058": [
+  "jazz-trio",
+  "First audio gesture",
+  "F0-01"
+ ],
+ "U059": [
+  "jazz-trio",
+  "Missing Gemini key",
+  "F0-01"
+ ],
+ "U060": [
+  "jazz-trio",
+  "Provider failure",
+  "F0-01"
+ ],
+ "U061": [
+  "jazz-trio",
+  "Accessibility and focus",
+  "F0-01"
+ ],
+ "U062": [
+  "jazz-trio",
+  "Additional settings and shortcuts",
+  "F0-01"
+ ],
+ "U063": [
+  "choir",
+  "Z C B major chord",
+  "F20-05"
+ ],
+ "U064": [
+  "choir",
+  "Screen keys",
+  "F20-05"
+ ],
+ "U065": [
+  "choir",
+  "MIDI",
+  "F20-05"
+ ],
+ "U066": [
+  "choir",
+  "Drag singers",
+  "F20-05"
+ ],
+ "U067": [
+  "choir",
+  "Section toggles",
+  "F20-05"
+ ],
+ "U068": [
+  "choir",
+  "Jukebox",
+  "F20-05"
+ ],
+ "U069": [
+  "choir",
+  "Preset playback",
+  "F20-05"
+ ],
+ "U070": [
+  "choir",
+  "Custom arrangement",
+  "F20-05"
+ ],
+ "U071": [
+  "choir",
+  "Key highlights",
+  "F20-05"
+ ],
+ "U072": [
+  "choir",
+  "Piano roll",
+  "F20-05"
+ ],
+ "U073": [
+  "choir",
+  "Learn",
+  "F20-05"
+ ],
+ "U074": [
+  "choir",
+  "Size",
+  "F20-05"
+ ],
+ "U075": [
+  "choir",
+  "Octave doubling",
+  "F20-05"
+ ],
+ "U076": [
+  "choir",
+  "Materials",
+  "F20-05"
+ ],
+ "U077": [
+  "choir",
+  "Lighting",
+  "F20-05"
+ ],
+ "U078": [
+  "choir",
+  "First audio gesture",
+  "F0-01"
+ ],
+ "U079": [
+  "choir",
+  "Missing Gemini key",
+  "F0-01"
+ ],
+ "U080": [
+  "choir",
+  "Provider failure",
+  "F0-01"
+ ],
+ "U081": [
+  "choir",
+  "Accessibility and focus",
+  "F0-01"
+ ],
+ "U082": [
+  "choir",
+  "Additional settings and shortcuts",
+  "F0-01"
+ ],
+ "U083": [
+  "audio-reactive-playground",
+  "Key mapping",
+  "F21-01"
+ ],
+ "U084": [
+  "audio-reactive-playground",
+  "Tap canvas",
+  "F21-01"
+ ],
+ "U085": [
+  "audio-reactive-playground",
+  "Overlapping voices",
+  "F21-01"
+ ],
+ "U086": [
+  "audio-reactive-playground",
+  "Animated shapes",
+  "F21-01"
+ ],
+ "U087": [
+  "audio-reactive-playground",
+  "Key guide",
+  "F21-01"
+ ],
+ "U088": [
+  "audio-reactive-playground",
+  "Question mark shortcut",
+  "F21-01"
+ ],
+ "U089": [
+  "audio-reactive-playground",
+  "Vibe preset",
+  "F21-01"
+ ],
+ "U090": [
+  "audio-reactive-playground",
+  "Mood creation",
+  "F21-01"
+ ],
+ "U091": [
+  "audio-reactive-playground",
+  "Mixed mode",
+  "F21-01"
+ ],
+ "U092": [
+  "audio-reactive-playground",
+  "Register mode",
+  "F21-01"
+ ],
+ "U093": [
+  "audio-reactive-playground",
+  "Phrase mode",
+  "F21-01"
+ ],
+ "U094": [
+  "audio-reactive-playground",
+  "Hold repeat",
+  "F21-01"
+ ],
+ "U095": [
+  "audio-reactive-playground",
+  "Drag regions",
+  "F21-01"
+ ],
+ "U096": [
+  "audio-reactive-playground",
+  "First audio gesture",
+  "F0-01"
+ ],
+ "U097": [
+  "audio-reactive-playground",
+  "Missing Gemini key",
+  "F0-01"
+ ],
+ "U098": [
+  "audio-reactive-playground",
+  "Provider failure",
+  "F0-01"
+ ],
+ "U099": [
+  "audio-reactive-playground",
+  "Accessibility and focus",
+  "F0-01"
+ ],
+ "U100": [
+  "audio-reactive-playground",
+  "Additional settings and shortcuts",
+  "F0-01"
+ ]
+}

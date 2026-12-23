@@ -1613,6 +1613,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._show_page(m.group(1))
         if p == '/shows':
             return self._show_page()
+        if p == '/voxa-pokka.zip':
+            import zipfile
+            package = io.BytesIO()
+            with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as archive:
+                for asset in ('Voxa Speak.command', 'private_voice.py', 'models.json',
+                              'local.py', 'local.js', 'index.html', 'panel.js', 'README.md'):
+                    archive.write(os.path.join(WEB_DIR, 'pokka', asset), 'Voxa Speak/' + asset)
+            return self._send(200, package.getvalue(), 'application/zip',
+                              {'Content-Disposition': 'attachment; filename="Voxa-Speak.zip"'})
         if p in WEB_PAGES:
             name = WEB_PAGES[p]
             with open(os.path.join(WEB_DIR, name), encoding='utf-8') as f:

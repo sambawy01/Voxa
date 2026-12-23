@@ -1,0 +1,397 @@
+{
+  "revision": "b446ce463298e0b45565b8885c6ab5d74b5e141e",
+  "files": {
+    "pokka-mini-q8/assets/LICENSES.md": [
+      1659,
+      "b5de09875e9b0f2cd804b55e6dbdf59fd996dc50"
+    ],
+    "pokka-mini-q8/assets/READINGS-LICENSES.txt": [
+      2691,
+      "a8f2864e8c7b3e4b9e777e0742a994539fe3f4ee"
+    ],
+    "pokka-mini-q8/assets/en_gb.json.gz": [
+      1425942,
+      "d428710d59953a0025471750112ba8c60f2e9c355d6127cc3341d49097242a55"
+    ],
+    "pokka-mini-q8/assets/en_pos.bin.gz": [
+      1289314,
+      "27a7d8252ec54e0d1606bc749c2bb6ca30bd135a6b5ca90b1f0f3fdc8dd636e0"
+    ],
+    "pokka-mini-q8/assets/en_us.json.gz": [
+      1347651,
+      "321b89f9cb51f374bee52c06d29a12af8bace6319266568d37c61185163f99b0"
+    ],
+    "pokka-mini-q8/assets/fr_ipa.json.gz": [
+      1087353,
+      "48d90776a0cbcf27e947a4a48f24c73117ae3a2aba37d53ea1568740a9e3dae9"
+    ],
+    "pokka-mini-q8/assets/ru_stress.json.gz": [
+      2319790,
+      "c90d5eb5144d828b1ba92b423ead39d18c765eef3060e3345f5afb5688539901"
+    ],
+    "pokka-mini-q8/assets/zh_phrases.json.gz": [
+      1803247,
+      "b96fcd897a3e9c58260b51afbac017f6c9994fb1e1851205fc45f6a199a97837"
+    ],
+    "pokka-mini-q8/config.json": [
+      1687,
+      "ae17d5545b7fa7f1df9e91244c0a8d4846877488"
+    ],
+    "pokka-mini-q8/frontend-pin.json": [
+      22034,
+      "3f8ebb3e40feb55cc3bc48feadc7e10d109447b3"
+    ],
+    "pokka-mini-q8/model.safetensors": [
+      151480484,
+      "a3f068aac433298ef35342c3772db2a533eccaa56708a12475f5cb92eabb4b38"
+    ],
+    "pokka-mini-q8/tokenizer-v5.json": [
+      961201,
+      "0e4394bfa02b245ca0496d27b56443f227c5bfc4"
+    ],
+    "pokka-mini-q8/voices/ATTRIBUTION.md": [
+      7961,
+      "4d3df69552c5239cdd0828342788a65ac7b53ca3"
+    ],
+    "pokka-mini-q8/voices/presets/ar.safetensors": [
+      8624,
+      "7cd2e8bf1fd64ee7e47c80219743727228f167bb92a3137eaad19eb292c3b87d"
+    ],
+    "pokka-mini-q8/voices/presets/cs.safetensors": [
+      8600,
+      "5d13434450fb7aec5ecc6e247b5f42595e785e9e1e0914864de981dba593e779"
+    ],
+    "pokka-mini-q8/voices/presets/de.safetensors": [
+      8064,
+      "ae3b7cd063d6e46017d70959df4f44ddc490850fa3519c76105e3f3490f08949"
+    ],
+    "pokka-mini-q8/voices/presets/en-au-m.safetensors": [
+      8608,
+      "55945123010e36f855275dfdda94ac04ca15f609497daad2ef555a25b3fef396"
+    ],
+    "pokka-mini-q8/voices/presets/en-gb-f.safetensors": [
+      8608,
+      "a751f195ef83bce4785d766a00def0a60134a8dc4699115de21ad01098ae3497"
+    ],
+    "pokka-mini-q8/voices/presets/en-gb-m.safetensors": [
+      8608,
+      "4c4d727291d330dc415f79d0b247a0d00ca6677477eb75eb9fc30677f5159f1f"
+    ],
+    "pokka-mini-q8/voices/presets/en-gb-m2.safetensors": [
+      8608,
+      "151a3a720d9350896836b28ef1ecafd3e61956b8bc072d43d31fbe1b6c9925b1"
+    ],
+    "pokka-mini-q8/voices/presets/en-gb-m3.safetensors": [
+      6296,
+      "bf5104d9a2a7984f06797330b73848f049da648324b34b21afc5704e338b7d2c"
+    ],
+    "pokka-mini-q8/voices/presets/en-intl-f.safetensors": [
+      8608,
+      "46e70765937a0d45d8a5e59133f45fec5f53676e48c603828c97f83a7b5c13b8"
+    ],
+    "pokka-mini-q8/voices/presets/en-intl-m.safetensors": [
+      8616,
+      "2882f57827e82754390c290779cac03889acde3407a97132f44e582796eab0b5"
+    ],
+    "pokka-mini-q8/voices/presets/en-us-f.safetensors": [
+      8608,
+      "be449ded6dae9556589dde9accdc56328596982e68df619246ee73a526fd2989"
+    ],
+    "pokka-mini-q8/voices/presets/en-us-f2.safetensors": [
+      8616,
+      "b47676c4fb205cb32ae8b869f8787d30d54c2ded50cd62e2a0730eb6b257ab5a"
+    ],
+    "pokka-mini-q8/voices/presets/en-us-m.safetensors": [
+      7112,
+      "c6087d75fbc9541d9a7697be533c83bc1f32cb2960104d879ecab9a6cdc207f5"
+    ],
+    "pokka-mini-q8/voices/presets/en-us-m2.safetensors": [
+      8616,
+      "602350dde103ab48ba053445220bbbf92c23f1a3854cf4f312ee56c93b738247"
+    ],
+    "pokka-mini-q8/voices/presets/es-m.safetensors": [
+      8624,
+      "9ab9640f3fac9adf05f9907c8b01f0c81a928f1fac09db6e4378f669cabfc6f1"
+    ],
+    "pokka-mini-q8/voices/presets/es.safetensors": [
+      8624,
+      "287ce6401fcf41cd360a6396a89200ef327c99a036b8200f37f299bf1df0113c"
+    ],
+    "pokka-mini-q8/voices/presets/fa.safetensors": [
+      8568,
+      "a833a0831d6aead58444c5a7dd1129a2ea5dec3543ac988719a14bff5df32ee4"
+    ],
+    "pokka-mini-q8/voices/presets/fr.safetensors": [
+      8056,
+      "a58e1569d61615b6ee6ae48aa056803d665b25b8410e0bbcf7aaa403a100d006"
+    ],
+    "pokka-mini-q8/voices/presets/hi-m.safetensors": [
+      8584,
+      "e64ce90eedf07c4950ccc3dd25dc087e1619e18a4f05e0ba82c3fad12e0a6d56"
+    ],
+    "pokka-mini-q8/voices/presets/hi.safetensors": [
+      8592,
+      "143362e6ece2635639f54adcc57bd1920c9fe2497087d3bccb70d70b7a67762b"
+    ],
+    "pokka-mini-q8/voices/presets/it.safetensors": [
+      8616,
+      "679f524fe0769eb3428b3fc3ad2fe53ce3591c514bb44804a65a704597390140"
+    ],
+    "pokka-mini-q8/voices/presets/ja-f.safetensors": [
+      8616,
+      "5329c32d0710a25a4c457f90adb0cb001a443514fc9cad785f3f3724ceac2c0f"
+    ],
+    "pokka-mini-q8/voices/presets/ja.safetensors": [
+      8624,
+      "8f2c217fc7eee69649d3f1cc82cb0aa01ac18f4c01e96ca7f800b06b128bdce1"
+    ],
+    "pokka-mini-q8/voices/presets/ko-f.safetensors": [
+      7344,
+      "92e967f29a475d6794d9d37f1828f2fa189dc04b0da66957182defb7d3fd5459"
+    ],
+    "pokka-mini-q8/voices/presets/ko.safetensors": [
+      8616,
+      "25680205d3c3cdc4ff418db7b933719a036a5147e675441df437c59316688881"
+    ],
+    "pokka-mini-q8/voices/presets/pt.safetensors": [
+      8624,
+      "aa40e47ef166b881b024610d92178f53052787a0915748ae0533231f1c4d0fee"
+    ],
+    "pokka-mini-q8/voices/presets/ru-f.safetensors": [
+      8624,
+      "2f5ef3e780ac2237c9b8bbee7a078979db67bf267f956a0d16363f615a2fd3c6"
+    ],
+    "pokka-mini-q8/voices/presets/ru.safetensors": [
+      8616,
+      "dfd2c49b874690cab695c092841577facddf1063d36a2c009642852f34d17783"
+    ],
+    "pokka-mini-q8/voices/presets/uk.safetensors": [
+      8584,
+      "535c1d68a21f67aa22550fc5009871597b36f57b7b258ac15d2e036ee54f4099"
+    ],
+    "pokka-mini-q8/voices/presets/zh.safetensors": [
+      8584,
+      "ac9671f4f53fc58dc59d0d48b495043d9fea882678dc3a10547a15b78a501b2f"
+    ],
+    "pokka-mini-q8/voices/voices.json": [
+      19620,
+      "0c409c953d13a9418908abde617c454cc34e57d8"
+    ],
+    "pokka-q8/assets/LICENSES.md": [
+      1659,
+      "b5de09875e9b0f2cd804b55e6dbdf59fd996dc50"
+    ],
+    "pokka-q8/assets/READINGS-LICENSES.txt": [
+      2691,
+      "a8f2864e8c7b3e4b9e777e0742a994539fe3f4ee"
+    ],
+    "pokka-q8/assets/en_gb.json.gz": [
+      1425942,
+      "d428710d59953a0025471750112ba8c60f2e9c355d6127cc3341d49097242a55"
+    ],
+    "pokka-q8/assets/en_pos.bin.gz": [
+      1289314,
+      "27a7d8252ec54e0d1606bc749c2bb6ca30bd135a6b5ca90b1f0f3fdc8dd636e0"
+    ],
+    "pokka-q8/assets/en_us.json.gz": [
+      1347651,
+      "321b89f9cb51f374bee52c06d29a12af8bace6319266568d37c61185163f99b0"
+    ],
+    "pokka-q8/assets/fr_ipa.json.gz": [
+      1087353,
+      "48d90776a0cbcf27e947a4a48f24c73117ae3a2aba37d53ea1568740a9e3dae9"
+    ],
+    "pokka-q8/assets/ru_stress.json.gz": [
+      2319790,
+      "c90d5eb5144d828b1ba92b423ead39d18c765eef3060e3345f5afb5688539901"
+    ],
+    "pokka-q8/assets/zh_phrases.json.gz": [
+      1803247,
+      "b96fcd897a3e9c58260b51afbac017f6c9994fb1e1851205fc45f6a199a97837"
+    ],
+    "pokka-q8/config.json": [
+      1683,
+      "053451de75ccb6c9cdccd07abb94c2360eb68728"
+    ],
+    "pokka-q8/frontend-pin.json": [
+      22034,
+      "3f8ebb3e40feb55cc3bc48feadc7e10d109447b3"
+    ],
+    "pokka-q8/model.safetensors": [
+      486576568,
+      "ab8ede4792d1efb9ac0d91825737ed9ae44c7ffdb93ef98463a57afc1f11b514"
+    ],
+    "pokka-q8/tokenizer-v5.json": [
+      961201,
+      "0e4394bfa02b245ca0496d27b56443f227c5bfc4"
+    ],
+    "pokka-q8/voices/ATTRIBUTION.md": [
+      7961,
+      "4d3df69552c5239cdd0828342788a65ac7b53ca3"
+    ],
+    "pokka-q8/voices/presets/ar.safetensors": [
+      8624,
+      "7cd2e8bf1fd64ee7e47c80219743727228f167bb92a3137eaad19eb292c3b87d"
+    ],
+    "pokka-q8/voices/presets/bn.safetensors": [
+      8552,
+      "28af1a02da5e5cf2c6cd9dde54934e20f727be27a8957d07ad41c0701e758c4e"
+    ],
+    "pokka-q8/voices/presets/cs.safetensors": [
+      8600,
+      "5d13434450fb7aec5ecc6e247b5f42595e785e9e1e0914864de981dba593e779"
+    ],
+    "pokka-q8/voices/presets/de.safetensors": [
+      8064,
+      "ae3b7cd063d6e46017d70959df4f44ddc490850fa3519c76105e3f3490f08949"
+    ],
+    "pokka-q8/voices/presets/en-au-m.safetensors": [
+      8608,
+      "55945123010e36f855275dfdda94ac04ca15f609497daad2ef555a25b3fef396"
+    ],
+    "pokka-q8/voices/presets/en-gb-f.safetensors": [
+      8608,
+      "a751f195ef83bce4785d766a00def0a60134a8dc4699115de21ad01098ae3497"
+    ],
+    "pokka-q8/voices/presets/en-gb-m.safetensors": [
+      8608,
+      "4c4d727291d330dc415f79d0b247a0d00ca6677477eb75eb9fc30677f5159f1f"
+    ],
+    "pokka-q8/voices/presets/en-gb-m2.safetensors": [
+      8608,
+      "151a3a720d9350896836b28ef1ecafd3e61956b8bc072d43d31fbe1b6c9925b1"
+    ],
+    "pokka-q8/voices/presets/en-gb-m3.safetensors": [
+      6296,
+      "bf5104d9a2a7984f06797330b73848f049da648324b34b21afc5704e338b7d2c"
+    ],
+    "pokka-q8/voices/presets/en-intl-f.safetensors": [
+      8608,
+      "46e70765937a0d45d8a5e59133f45fec5f53676e48c603828c97f83a7b5c13b8"
+    ],
+    "pokka-q8/voices/presets/en-intl-m.safetensors": [
+      8616,
+      "2882f57827e82754390c290779cac03889acde3407a97132f44e582796eab0b5"
+    ],
+    "pokka-q8/voices/presets/en-us-f.safetensors": [
+      8608,
+      "be449ded6dae9556589dde9accdc56328596982e68df619246ee73a526fd2989"
+    ],
+    "pokka-q8/voices/presets/en-us-f2.safetensors": [
+      8616,
+      "b47676c4fb205cb32ae8b869f8787d30d54c2ded50cd62e2a0730eb6b257ab5a"
+    ],
+    "pokka-q8/voices/presets/en-us-m.safetensors": [
+      7112,
+      "c6087d75fbc9541d9a7697be533c83bc1f32cb2960104d879ecab9a6cdc207f5"
+    ],
+    "pokka-q8/voices/presets/en-us-m2.safetensors": [
+      8616,
+      "602350dde103ab48ba053445220bbbf92c23f1a3854cf4f312ee56c93b738247"
+    ],
+    "pokka-q8/voices/presets/es-m.safetensors": [
+      8624,
+      "9ab9640f3fac9adf05f9907c8b01f0c81a928f1fac09db6e4378f669cabfc6f1"
+    ],
+    "pokka-q8/voices/presets/es.safetensors": [
+      8624,
+      "287ce6401fcf41cd360a6396a89200ef327c99a036b8200f37f299bf1df0113c"
+    ],
+    "pokka-q8/voices/presets/fa.safetensors": [
+      8568,
+      "a833a0831d6aead58444c5a7dd1129a2ea5dec3543ac988719a14bff5df32ee4"
+    ],
+    "pokka-q8/voices/presets/fr.safetensors": [
+      8056,
+      "a58e1569d61615b6ee6ae48aa056803d665b25b8410e0bbcf7aaa403a100d006"
+    ],
+    "pokka-q8/voices/presets/hi-m.safetensors": [
+      8584,
+      "e64ce90eedf07c4950ccc3dd25dc087e1619e18a4f05e0ba82c3fad12e0a6d56"
+    ],
+    "pokka-q8/voices/presets/hi.safetensors": [
+      8592,
+      "143362e6ece2635639f54adcc57bd1920c9fe2497087d3bccb70d70b7a67762b"
+    ],
+    "pokka-q8/voices/presets/id.safetensors": [
+      8600,
+      "31543bb7c389cdcb39120674329ab41b85207ad49d97db08fb5eaae747d43d92"
+    ],
+    "pokka-q8/voices/presets/it.safetensors": [
+      8616,
+      "679f524fe0769eb3428b3fc3ad2fe53ce3591c514bb44804a65a704597390140"
+    ],
+    "pokka-q8/voices/presets/ja-f.safetensors": [
+      8616,
+      "5329c32d0710a25a4c457f90adb0cb001a443514fc9cad785f3f3724ceac2c0f"
+    ],
+    "pokka-q8/voices/presets/ja.safetensors": [
+      8624,
+      "8f2c217fc7eee69649d3f1cc82cb0aa01ac18f4c01e96ca7f800b06b128bdce1"
+    ],
+    "pokka-q8/voices/presets/ko-f.safetensors": [
+      7344,
+      "92e967f29a475d6794d9d37f1828f2fa189dc04b0da66957182defb7d3fd5459"
+    ],
+    "pokka-q8/voices/presets/ko.safetensors": [
+      8616,
+      "25680205d3c3cdc4ff418db7b933719a036a5147e675441df437c59316688881"
+    ],
+    "pokka-q8/voices/presets/nl.safetensors": [
+      8592,
+      "21e470b7c00ca2e3fb3f404b6dec0b0f18bc832b3d64ebe9a07fe78f78542fee"
+    ],
+    "pokka-q8/voices/presets/pl.safetensors": [
+      8592,
+      "94f32d073c1318cba8c482df269284af08f12d7a76bcaef3cd76ba8fc32d79fa"
+    ],
+    "pokka-q8/voices/presets/pt.safetensors": [
+      8624,
+      "aa40e47ef166b881b024610d92178f53052787a0915748ae0533231f1c4d0fee"
+    ],
+    "pokka-q8/voices/presets/ru-f.safetensors": [
+      8624,
+      "2f5ef3e780ac2237c9b8bbee7a078979db67bf267f956a0d16363f615a2fd3c6"
+    ],
+    "pokka-q8/voices/presets/ru.safetensors": [
+      8616,
+      "dfd2c49b874690cab695c092841577facddf1063d36a2c009642852f34d17783"
+    ],
+    "pokka-q8/voices/presets/sv.safetensors": [
+      8592,
+      "1b28c02c1fd12fdf1276fa3813e3837e4fac8ae57c21c30bf43403800e925bd9"
+    ],
+    "pokka-q8/voices/presets/th.safetensors": [
+      8592,
+      "faf329f46ea5a6761db492c095761f9ee17e62ce8ed97354315558c117c3a12b"
+    ],
+    "pokka-q8/voices/presets/tr.safetensors": [
+      8592,
+      "ba19b2061113bbd51a2b43376e2fa894689860182e1cb1ccee1afc486ae7a489"
+    ],
+    "pokka-q8/voices/presets/uk.safetensors": [
+      8584,
+      "535c1d68a21f67aa22550fc5009871597b36f57b7b258ac15d2e036ee54f4099"
+    ],
+    "pokka-q8/voices/presets/ur.safetensors": [
+      8592,
+      "f74030d1a6c9b0f2addc87031c11de1fa15acb385b73e58d6ee51eb582491565"
+    ],
+    "pokka-q8/voices/presets/vi.safetensors": [
+      8088,
+      "76122734ab24c52a1baed597fddade3b72751a80833299bcd87c3ea4137668d3"
+    ],
+    "pokka-q8/voices/presets/yue.safetensors": [
+      8600,
+      "3e286f38d1dd35591308b836ae2c426315869beb2e17f8c6e98ae20e3f5286af"
+    ],
+    "pokka-q8/voices/presets/zh.safetensors": [
+      8584,
+      "ac9671f4f53fc58dc59d0d48b495043d9fea882678dc3a10547a15b78a501b2f"
+    ],
+    "pokka-q8/voices/voices.json": [
+      25971,
+      "216b529f9f62405a4f9a785414f07bdb62875c87"
+    ]
+  }
+}

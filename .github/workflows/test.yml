@@ -13,7 +13,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install test dependencies
-        run: pip install cryptography numpy mcp==1.26.0 httpx==0.28.1
+        run: pip install cryptography numpy mcp==1.26.0 httpx==0.28.1 soundfile==0.14.0
       - name: Compile
         run: python -m py_compile server.py billing.py credits_store.py music.py podcast.py agentapi.py gpu/ace_modal_app.py scripts/smoke.py
       - uses: actions/setup-node@v4

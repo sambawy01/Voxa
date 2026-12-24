@@ -1,12 +1,12 @@
 ID,Host,Status,Build,Owner,Evidence,Reviewer,Notes
-F0-01,Web,UNTESTED,,,,,
-F0-01,Mac,UNTESTED,,,,,
-F0-02,Web,UNTESTED,,,,,
-F0-02,Mac,UNTESTED,,,,,
-F0-03,Web,UNTESTED,,,,,
-F0-03,Mac,UNTESTED,,,,,
-F0-04,Web,UNTESTED,,,,,
-F0-04,Mac,UNTESTED,,,,,
+F0-01,Web,BLOCKED,4ec5157,,../Audit.md,,Partial control smoke only. Audio and AI unverified.
+F0-01,Mac,BLOCKED,d70480b,,../Audit.md,,Partial control smoke only. Audio and AI unverified.
+F0-02,Web,BLOCKED,4ec5157,,../Audit.md,,Hardware and reference project evidence outstanding.
+F0-02,Mac,BLOCKED,d70480b,,../Audit.md,,Hardware and reference project evidence outstanding.
+F0-03,Web,BLOCKED,4ec5157,,../Audit.md,,Pending individual asset and dependency clearance.
+F0-03,Mac,BLOCKED,d70480b,,../Audit.md,,Pending individual asset and dependency clearance.
+F0-04,Web,BLOCKED,4ec5157,,../Audit.md,,Silent prototype only. No producer approval.
+F0-04,Mac,BLOCKED,d70480b,,../Audit.md,,Silent prototype only. No producer approval.
 F18-01,Web,UNTESTED,,,,,
 F18-01,Mac,UNTESTED,,,,,
 F18-02,Web,UNTESTED,,,,,

@@ -1,0 +1,54 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Forge · Producer review</title>
+<style>*{box-sizing:border-box}body{background:#101315;color:#f6f1e7;font:16px/1.5 system-ui;margin:auto;max-width:950px;padding:4vw}small,b{color:#eec085}h1{letter-spacing:-1px;margin:12px 0;font-size:clamp(24px,4vw,42px)}section{background:#1b2025;padding:18px;border:1px solid #364046;border-radius:14px;margin:15px 0}button,select{font:inherit;cursor:pointer;color:inherit;background:#282e34;border:1px solid #4a535e;border-radius:9px;padding:10px 14px;margin:3px}button[aria-pressed=true],.go{background:#efbe80;color:#17130c}button:disabled{opacity:.45}#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:14px 0}#grid button{margin:0;padding:10px 0;background:#295451;border:0;border-top:4px solid #6ecbbd}#grid button.c{background:#463a5e;border-color:#b7a1e7}#grid button.diff{border-color:orange}#grid button.sel{outline:2px solid white}aside{color:#bac5cd}#notice{color:#94dfc3;padding:12px 0}details{margin:12px 0}summary{cursor:pointer}</style>
+<small>VOXA FORGE　 /　 BETA 18　 ·　 DESIGN REVIEW</small>
+<h1>Leave room for the kick.</h1>
+<aside>Silent interactive prototype · Simulated edits only · No audio, AI, files or network. Both views share the same draft for comparison.</aside>
+<section><div id=hosts></div><p id=host></p><select id=condition aria-label="Review state"><option>Ready</option><option>Empty session</option><option>Loading</option><option>Offline</option><option>Stale revision</option></select><span id=why></span></section>
+<section><small>01　 /　 CONVERSATION　 ·　 F MINOR　 ·　 122 BPM</small>
+<p>“Give me three soulful deep house progressions.”</p><div id=progs></div>
+<p>“On progression 2, try three funky electric bass parts.”</p><div id=takes></div><div id=status></div>
+<button id=keep>Keep preview</button><button id=splice>Splice B 1–4 + C 5–8</button>
+<p id=draft></p><div id=grid></div>
+<button id=move>Move late note in selected bar</button><button id=turn>Change only bars 7–8</button>
+<div id=diff></div></section>
+<section><small>02　 /　 PROJECT</small><p id=lanes></p>
+<button class=go id=insert>Insert as new lane</button><button id=undo>Undo insert</button><button id=save>Save snapshot</button><button id=reopen>Reopen snapshot</button>
+<div role=status id=notice></div><aside>Snapshots last until this tab closes. Audition and keep are separate. The sustained note crossing bar 7 is protected in the intended design.</aside></section>
+<section><small>03　 /　 CONNECTED EXPERIENCES · FUTURE MILESTONES</small>
+<details><summary>Coach　 ·　 19</summary>Inspect timing against this backing, compare the played take and hear explanations in Egyptian Arabic or English.</details>
+<details><summary>Band　 ·　 20</summary>Keep the drum lane locked and audition the bass alongside Rhodes and percussion.</details>
+<details><summary>Ensemble　 ·　 20</summary>Review separate vocal lines, range warnings and a singer’s guide.</details>
+<details><summary>Live　 ·　 21</summary>Trigger a fill by touch, capture gestures and replay with graphics disabled.</details>
+<details><summary>Performance　 ·　 22</summary>Approve the score and groove before any model render. Keep the original MIDI and allow rejection of all takes.</details></section>
+<script>
+const el=id=>document.getElementById(id)
+let mac=false,p=0,t='',keep='',bars=[],edits=[],sel=8,lane='',snap=null
+function choose(id,choices,current,fn){el(id).replaceChildren(...choices.map(v=>{let b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',v===current);b.onclick=()=>{fn(v);draw()};return b}))}
+function say(m){el('notice').textContent=m}
+function draw(){
+choose('hosts',['Web','Studio Bot'],mac?'Studio Bot':'Web',v=>mac=v==='Studio Bot')
+el('host').textContent=mac?'Local TEMPU · native MIDI · account sync optional':'Browser editor · browser MIDI where supported · selected library sync'
+choose('progs',[1,2,3],p,v=>{p=v;t='';say(v===2?'Shared backing selected.':'Select progression 2 to continue this scenario.')})
+choose('takes',p===2?['A','B','C','Keyboard take']:[],t,v=>{t=v;say('Preview changed. Kept take unchanged.')})
+el('status').textContent='Preview · '+(t||'—')+'　 Kept · '+(keep||'—')
+el('draft').textContent=bars.length?'Draft · choose a bar to review':'Choose B or C and splice to start the edit.'
+el('grid').replaceChildren(...bars.map((v,i)=>{let b=document.createElement('button');b.innerHTML=(i+1)+'<br>'+v;b.className=(v==='C'?'c ':'')+(edits.includes(i+1)?'diff ':'')+(sel===i+1?'sel':'');b.onclick=()=>{sel=i+1;draw()};return b}))
+el('diff').textContent='Changed bars · '+(edits.join(', ')||'none')+'　 Total '+edits.length
+el('lanes').textContent='Backing · locked　 /　 '+(lane||'No bass lane')
+let s=el('condition').selectedIndex
+el('why').textContent=['',' Open the reference project.',' Wait for session read-back.',' Local edits only.',' Refresh before committing.'][s]
+el('keep').disabled=!t;el('splice').disabled=p!==2||!['B','C'].includes(t)
+for(let k of ['move','turn','insert'])el(k).disabled=!bars.length||p!==2||!!lane||[1,2,4].includes(s)
+el('undo').disabled=!lane||[1,2,4].includes(s);el('reopen').disabled=!snap
+}
+function bind(id,f){el(id).onclick=()=>{f();draw()}}
+bind('keep',()=>{keep=t;say('Take '+t+' saved separately.')})
+bind('splice',()=>{bars=[...'BBBBCCCC'];edits=[];say('New draft. Original takes preserved.')})
+bind('move',()=>{edits=[...new Set([...edits,sel])];say('Simulated timing correction in bar '+sel)})
+bind('turn',()=>{edits=[...new Set([...edits,7,8])];say('Turnaround preview · only 7 and 8 affected by this request.')})
+bind('insert',()=>{lane='Bass · '+bars.join('')+' · edits '+edits.join(',');say('One simulated lane added. No render submitted.')})
+bind('undo',()=>{lane='';say('Removed lane. Alternatives and draft remain.')})
+bind('save',()=>{snap=JSON.stringify([p,t,keep,bars,edits,lane]);say('Snapshot saved in memory.')})
+bind('reopen',()=>{[p,t,keep,bars,edits,lane]=JSON.parse(snap);say('Snapshot restored with alternatives.')})
+el('condition').onchange=draw;draw()
+</script></html>

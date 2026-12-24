@@ -1,101 +1,102 @@
 App,Revision,ID,Control,Action,Expected,Owner,WebResult,WebProof,MacResult,MacProof,Reviewer,Parent
-music-chat,,U001,Starter prompt,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U002,Free prompt,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U003,Play reply,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U004,Loop reply,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U005,Take history,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U006,Select response text,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U007,Clip menu context,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U008,Edit follow-up context,,,,UNTESTED,,UNTESTED,,,F18-09
-music-chat,,U009,Add menu MIDI capture,,,,UNTESTED,,UNTESTED,,,F18-10
-music-chat,,U010,Piano roll view,,,,UNTESTED,,UNTESTED,,,F18-10
-music-chat,,U011,Move note,,,,UNTESTED,,UNTESTED,,,F18-10
-music-chat,,U012,Resize note,,,,UNTESTED,,UNTESTED,,,F18-10
-music-chat,,U013,Delete key,,,,UNTESTED,,UNTESTED,,,F18-10
-music-chat,,U014,Backspace key,,,,UNTESTED,,UNTESTED,,,F18-10
-music-chat,,U015,Sheet view,,,,UNTESTED,,UNTESTED,,,F18-11
-music-chat,,U016,Note click audition,,,,UNTESTED,,UNTESTED,,,F18-11
-music-chat,,U017,Playback highlighting,,,,UNTESTED,,UNTESTED,,,F18-11
-music-chat,,U018,Sixteenth grid,,,,UNTESTED,,UNTESTED,,,F18-11
-music-chat,,U019,32-bar display limit and full playback,,,,UNTESTED,,UNTESTED,,,F18-11
-music-chat,,U020,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
-music-chat,,U021,Missing Gemini key,,,,UNTESTED,,UNTESTED,,,F0-01
-music-chat,,U022,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
-music-chat,,U023,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
-music-chat,,U024,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
-harmony-coach,,U025,Starter prompt,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U026,Custom learning goal,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U027,Surprise prompt,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U028,Experience,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U029,Taste,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U030,Practice time,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U031,Hear voicing,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U032,Play screen keyboard,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U033,Play computer keys,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U034,Play MIDI,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U035,Pitch feedback,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U036,Timing feedback,,,,UNTESTED,,UNTESTED,,,F19-02
-harmony-coach,,U037,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
-harmony-coach,,U038,Missing Gemini key,,,,UNTESTED,,UNTESTED,,,F0-01
-harmony-coach,,U039,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
-harmony-coach,,U040,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
-harmony-coach,,U041,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
-jazz-trio,,U042,Select piano,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U043,Select upright bass,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U044,Select kit,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U045,Computer keys,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U046,On-screen keys,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U047,Toggle instruments,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U048,Toggle spotlights,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U049,Drag camera,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U050,Settings MIDI,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U051,Note labels,,,,UNTESTED,,UNTESTED,,,F20-01
-jazz-trio,,U052,Jukebox,,,,UNTESTED,,UNTESTED,,,F20-02
-jazz-trio,,U053,After Hours,,,,UNTESTED,,UNTESTED,,,F20-02
-jazz-trio,,U054,Window Light,,,,UNTESTED,,UNTESTED,,,F20-02
-jazz-trio,,U055,Side Street Bossa,,,,UNTESTED,,UNTESTED,,,F20-02
-jazz-trio,,U056,Track filter,,,,UNTESTED,,UNTESTED,,,F20-02
-jazz-trio,,U057,Custom arrangement,,,,UNTESTED,,UNTESTED,,,F20-02
-jazz-trio,,U058,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
-jazz-trio,,U059,Missing Gemini key,,,,UNTESTED,,UNTESTED,,,F0-01
-jazz-trio,,U060,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
-jazz-trio,,U061,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
-jazz-trio,,U062,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
-choir,,U063,Z C B major chord,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U064,Screen keys,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U065,MIDI,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U066,Drag singers,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U067,Section toggles,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U068,Jukebox,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U069,Preset playback,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U070,Custom arrangement,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U071,Key highlights,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U072,Piano roll,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U073,Learn,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U074,Size,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U075,Octave doubling,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U076,Materials,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U077,Lighting,,,,UNTESTED,,UNTESTED,,,F20-05
-choir,,U078,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
-choir,,U079,Missing Gemini key,,,,UNTESTED,,UNTESTED,,,F0-01
-choir,,U080,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
-choir,,U081,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
-choir,,U082,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
-audio-reactive-playground,,U083,Key mapping,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U084,Tap canvas,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U085,Overlapping voices,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U086,Animated shapes,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U087,Key guide,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U088,Question mark shortcut,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U089,Vibe preset,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U090,Mood creation,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U091,Mixed mode,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U092,Register mode,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U093,Phrase mode,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U094,Hold repeat,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U095,Drag regions,,,,UNTESTED,,UNTESTED,,,F21-01
-audio-reactive-playground,,U096,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
-audio-reactive-playground,,U097,Missing Gemini key,,,,UNTESTED,,UNTESTED,,,F0-01
-audio-reactive-playground,,U098,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
-audio-reactive-playground,,U099,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
-audio-reactive-playground,,U100,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U001,Starter prompt,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U002,Free prompt,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U003,Play reply,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U004,Loop reply,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U005,Take history,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U006,Select response text,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U007,Clip menu context,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U008,Edit follow-up context,,,,UNTESTED,,UNTESTED,,,F18-09
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U009,Add menu MIDI capture,,,,UNTESTED,,UNTESTED,,,F18-10
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U010,Piano roll view,,,,UNTESTED,,UNTESTED,,,F18-10
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U011,Move note,,,,UNTESTED,,UNTESTED,,,F18-10
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U012,Resize note,,,,UNTESTED,,UNTESTED,,,F18-10
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U013,Delete key,,,,UNTESTED,,UNTESTED,,,F18-10
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U014,Backspace key,,,,UNTESTED,,UNTESTED,,,F18-10
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U015,Sheet view,,,,UNTESTED,,UNTESTED,,,F18-11
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U016,Note click audition,,,,UNTESTED,,UNTESTED,,,F18-11
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U017,Playback highlighting,,,,UNTESTED,,UNTESTED,,,F18-11
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U018,Sixteenth grid,,,,UNTESTED,,UNTESTED,,,F18-11
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U019,32-bar display limit and full playback,,,,UNTESTED,,UNTESTED,,,F18-11
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U020,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U021,Missing Gemini key,POST empty JSON without credentials to generation routes,HTTP 503 MISSING_GEMINI_API_KEY,,UNTESTED,,UNTESTED,,,F0-01
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U022,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U023,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
+music-chat,837d0592e5c22efb611826f5cc3ddb150f5eae91,U024,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U025,Starter prompt,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U026,Custom learning goal,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U027,Surprise prompt,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U028,Experience,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U029,Taste,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U030,Practice time,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U031,Hear voicing,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U032,Play screen keyboard,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U033,Play computer keys,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U034,Play MIDI,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U035,Pitch feedback,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U036,Timing feedback,,,,UNTESTED,,UNTESTED,,,F19-02
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U037,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U038,Missing Gemini key,POST empty JSON without credentials to generation routes,HTTP 503 MISSING_GEMINI_API_KEY,,UNTESTED,,UNTESTED,,,F0-01
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U039,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U040,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
+harmony-coach,837d0592e5c22efb611826f5cc3ddb150f5eae91,U041,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U042,Select piano,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U043,Select upright bass,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U044,Select kit,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U045,Computer keys,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U046,On-screen keys,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U047,Toggle instruments,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U048,Toggle spotlights,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U049,Drag camera,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U050,Settings MIDI,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U051,Note labels,,,,UNTESTED,,UNTESTED,,,F20-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U052,Jukebox,,,,UNTESTED,,UNTESTED,,,F20-02
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U053,After Hours,,,,UNTESTED,,UNTESTED,,,F20-02
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U054,Window Light,,,,UNTESTED,,UNTESTED,,,F20-02
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U055,Side Street Bossa,,,,UNTESTED,,UNTESTED,,,F20-02
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U056,Track filter,,,,UNTESTED,,UNTESTED,,,F20-02
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U057,Custom arrangement,,,,UNTESTED,,UNTESTED,,,F20-02
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U058,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U059,Missing Gemini key,POST empty JSON without credentials to generation routes,HTTP 503 MISSING_GEMINI_API_KEY,,UNTESTED,,UNTESTED,,,F0-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U060,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U061,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
+jazz-trio,837d0592e5c22efb611826f5cc3ddb150f5eae91,U062,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U063,Z C B major chord,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U064,Screen keys,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U065,MIDI,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U066,Drag singers,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U067,Section toggles,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U068,Jukebox,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U069,Preset playback,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U070,Custom arrangement,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U071,Key highlights,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U072,Piano roll,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U073,Learn,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U074,Size,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U075,Octave doubling,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U076,Materials,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U077,Lighting,,,,UNTESTED,,UNTESTED,,,F20-05
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U078,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U079,Missing Gemini key,POST empty JSON without credentials to generation routes,HTTP 503 MISSING_GEMINI_API_KEY,,UNTESTED,,UNTESTED,,,F0-01
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U080,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U081,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
+choir,837d0592e5c22efb611826f5cc3ddb150f5eae91,U082,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U083,Key mapping,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U084,Tap canvas,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U085,Overlapping voices,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U086,Animated shapes,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U087,Key guide,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U088,Question mark shortcut,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U089,Vibe preset,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U090,Mood creation,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U091,Mixed mode,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U092,Register mode,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U093,Phrase mode,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U094,Hold repeat,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U095,Drag regions,,,,UNTESTED,,UNTESTED,,,F21-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U096,First audio gesture,,,,UNTESTED,,UNTESTED,,,F0-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U097,Missing Gemini key,POST empty JSON without credentials to generation routes,HTTP 503 MISSING_GEMINI_API_KEY,,UNTESTED,,UNTESTED,,,F0-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U098,Provider failure,,,,UNTESTED,,UNTESTED,,,F0-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U099,Accessibility and focus,,,,UNTESTED,,UNTESTED,,,F0-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U100,Additional settings and shortcuts,,,,UNTESTED,,UNTESTED,,,F0-01
+audio-reactive-playground,837d0592e5c22efb611826f5cc3ddb150f5eae91,U101,Original clips mode,Select Original clips and switch back to Mixed,Original sample mapping returns and held voices release on switching,,UNTESTED,,UNTESTED,,,F21-01

@@ -53,6 +53,21 @@ class ComposerIntentParserTest(unittest.TestCase):
         self.assertEqual(solo['actions'][0]['action'], 'solo_lanes')
         self.assertEqual(set(solo['actions'][0]['lanes']), {'chords', 'bass'})
 
+    def test_flamenco_guitar_and_oud_timbre(self):
+        flamenco = composer_intent.parse_rule_intent('add the flamenco guitar')
+        self.assertEqual(flamenco['engine'], 'rules')
+        self.assertNotIn('set_genre', [a['action'] for a in flamenco['actions']])
+        self.assertIn(
+            {'action': 'set_lane', 'lane': 'arp', 'active': True, 'pattern': 4, 'timbre': 'flamenco'},
+            flamenco['actions'],
+        )
+
+        oud = composer_intent.parse_rule_intent('Add cairo oud')
+        self.assertIn(
+            {'action': 'set_lane', 'lane': 'arp', 'active': True, 'pattern': 5, 'timbre': 'oud'},
+            oud['actions'],
+        )
+
     def test_filter_reverb_world_and_transport(self):
         filt = composer_intent.parse_rule_intent('Close the filter underwater and add more reverb')
         self.assertEqual(filt['quantize'], 'immediate')

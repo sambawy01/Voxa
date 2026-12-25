@@ -39,12 +39,14 @@
       ],
     },
     {
-      id: 'arp', name: 'Arp & Lead', ch: 4, color: '#c084fc',
+      id: 'arp', name: 'Lead & Inst', ch: 4, color: '#c084fc',
       patterns: [
-        { label: 'Disco 16th',    steps: [1,0,1,1, 0,1,1,0, 1,0,1,1, 0,1,0,1], notes: [0,0,3,7, 0,10,12,0, 7,0,10,12, 0,15,0,12] },
-        { label: 'Hypnotic Acid', steps: [1,1,0,1, 1,0,1,0, 1,1,0,1, 0,1,1,0], notes: [0,0,0,3, 0,0,7,0, 0,5,0,3, 0,7,10,0] },
-        { label: 'Melodic Hook',  steps: [1,0,0,0, 0,0,1,0, 0,0,1,0, 1,0,0,0], notes: [12,0,0,0, 0,0,10,0, 0,0,7,0, 12,0,0,0] },
-        { label: 'Sparse Bell',   steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,1,0], notes: [0,0,0,0, 15,0,0,0, 0,0,0,0, 0,0,12,0] },
+        { label: 'Disco 16th',      timbre: 'synth',    steps: [1,0,1,1, 0,1,1,0, 1,0,1,1, 0,1,0,1], notes: [0,0,3,7, 0,10,12,0, 7,0,10,12, 0,15,0,12] },
+        { label: 'Hypnotic Acid',   timbre: 'synth',    steps: [1,1,0,1, 1,0,1,0, 1,1,0,1, 0,1,1,0], notes: [0,0,0,3, 0,0,7,0, 0,5,0,3, 0,7,10,0] },
+        { label: 'Melodic Hook',    timbre: 'synth',    steps: [1,0,0,0, 0,0,1,0, 0,0,1,0, 1,0,0,0], notes: [12,0,0,0, 0,0,10,0, 0,0,7,0, 12,0,0,0] },
+        { label: 'Sparse Bell',     timbre: 'synth',    steps: [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,1,0], notes: [0,0,0,0, 15,0,0,0, 0,0,0,0, 0,0,12,0] },
+        { label: 'Flamenco Guitar', timbre: 'flamenco', steps: [2,0,1,1, 0,1,2,0, 1,1,0,1, 2,0,1,1], notes: [0,0,1,4, 0,5,7,0, 8,7,0,5, 4,0,1,0] },
+        { label: 'Cairo Oud',       timbre: 'oud',      steps: [1,0,0,1, 1,0,1,0, 1,0,1,1, 0,1,0,0], notes: [0,0,0,1, 4,0,5,0, 7,0,8,5, 0,4,0,0] },
       ],
     },
     {
@@ -294,7 +296,108 @@
     });
   }
 
-  function trigArp(t, midiNote, vol, dur) {
+  function trigPluckedString(t, midiNote, vol, style = 'flamenco') {
+    const sr = actx.sampleRate;
+    const freq = midiToFreq(midiNote);
+    const period = Math.max(2, Math.round(sr / freq));
+    const dur = style === 'oud' ? 0.72 : 0.88;
+    const len = Math.floor(sr * dur);
+    const buf = actx.createBuffer(1, len, sr);
+    const out = buf.getChannelData(0);
+
+    // Warm nylon-string excitation (softened noise burst + finger pluck fundamental)
+    const decay = style === 'oud' ? 0.991 : 0.9945;
+    let prev = 0;
+    for (let i = 0; i < period; i++) {
+      const n = (Math.random() * 2 - 1) * 0.65 + Math.sin((2 * Math.PI * i) / period) * 0.35;
+      prev = prev * 0.42 + n * 0.58;
+      out[i] = prev;
+    }
+    for (let i = period; i < len; i++) {
+      out[i] = decay * 0.5 * (out[i - period] + out[i - period - 1]);
+    }
+
+    const src = actx.createBufferSource();
+    src.buffer = buf;
+
+    // Acoustic wooden body resonance
+    const body = actx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = style === 'oud' ? 320 : 230;
+    body.Q.value = 1.8;
+    body.gain.value = 5.5;
+
+    const air = actx.createBiquadFilter();
+    air.type = 'lowpass';
+    air.frequency.value = style === 'oud' ? 3600 : 4800;
+
+    const g = actx.createGain();
+    g.gain.setValueAtTime(vol * 0.92, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    src.connect(body);
+    body.connect(air);
+    air.connect(g);
+    g.connect(masterFilter);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  function trigArp(t, midiNote, vol, dur, timbre = 'synth', strength = 1) {
+    if (timbre === 'flamenco' || timbre === 'oud') {
+      // Shift down an octave into authentic guitar/oud register (E3–E5)
+      const gNote = midiNote - 12;
+      trigPluckedString(t, gNote, vol, timbre);
+      // Rasgueado 3-string flamenco strum on accented beats
+      if (timbre === 'flamenco' && strength >= 2) {
+        trigPluckedString(t + 0.016, gNote + 4, vol * 0.72, 'flamenco');
+        trigPluckedString(t + 0.032, gNote + 7, vol * 0.65, 'flamenco');
+      }
+      return;
+    }
+    if (timbre === 'strings') {
+      const flt = actx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 3200;
+      const g = actx.createGain();
+      const sDur = Math.max(dur * 2.2, 0.42);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol * 0.24, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, t + sDur);
+      flt.connect(g);
+      g.connect(masterFilter);
+      [-8, 0, 8].forEach((det) => {
+        const osc = actx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(midiToFreq(midiNote), t);
+        osc.detune.value = det;
+        osc.connect(flt);
+        osc.start(t);
+        osc.stop(t + sDur + 0.03);
+      });
+      return;
+    }
+    if (timbre === 'brass') {
+      const osc = actx.createOscillator();
+      const flt = actx.createBiquadFilter();
+      const g = actx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(midiToFreq(midiNote - 12), t);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(500, t);
+      flt.frequency.exponentialRampToValueAtTime(2800, t + 0.06);
+      flt.frequency.exponentialRampToValueAtTime(900, t + Math.max(dur * 1.4, 0.25));
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol * 0.34, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + Math.max(dur * 1.5, 0.28));
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(masterFilter);
+      osc.start(t);
+      osc.stop(t + Math.max(dur * 1.5, 0.3));
+      return;
+    }
+
     const osc = actx.createOscillator();
     const flt = actx.createBiquadFilter();
     const g = actx.createGain();
@@ -500,8 +603,9 @@
       } else if (lane.id === 'arp') {
         const off = lane.notes[stepIdx] ?? keyInfo.scale[stepIdx % keyInfo.scale.length];
         const note = keyInfo.root + 24 + off;
-        if (!muteLocal) trigArp(time, note, lane.volume, sd * 0.9);
-        sendMidiNote(lane.ch, note, 95, Math.round(sd * 800));
+        if (!muteLocal) trigArp(time, note, lane.volume, sd * 0.9, lane.timbre || 'synth', val);
+        const midiOutNote = (lane.timbre === 'flamenco' || lane.timbre === 'oud') ? note - 12 : note;
+        sendMidiNote(lane.ch, midiOutNote, 95, Math.round(sd * 800));
       } else if (lane.id === 'perc') {
         if (!muteLocal) trigHat(time, lane.volume, val === 2);
         sendMidiNote(lane.ch, val === 2 ? 46 : 42, 92, 60);
@@ -584,6 +688,7 @@
     lane.patternIdx = i;
     lane.steps = def.patterns[i].steps.slice();
     lane.notes = (def.patterns[i].notes || []).slice();
+    if (def.patterns[i].timbre) lane.timbre = def.patterns[i].timbre;
   }
 
   function applyActionImmediate(a) {
@@ -609,6 +714,7 @@
         if (!l) break;
         if (typeof a.active === 'boolean') l.active = a.active;
         if (typeof a.pattern === 'number') setLanePattern(l, a.pattern);
+        if (typeof a.timbre === 'string' && a.timbre) l.timbre = a.timbre;
         break;
       }
       case 'solo_lanes': {

@@ -21,17 +21,25 @@ LANE_ALIASES = {
     'drums': ('drum', 'drums', 'kick', 'beat', '909', 'snare', 'clap'),
     'bass': ('bass', 'bassline', 'sub', 'sub-bass', 'low end', 'low-end', '808', 'log drum'),
     'chords': ('chord', 'chords', 'rhodes', 'keys', 'piano', 'pad', 'pads', 'synth chords'),
-    'arp': ('arp', 'arpeggio', 'lead', 'melody', 'hook', 'synth', 'pluck'),
-    'perc': ('perc', 'percussion', 'hat', 'hats', 'hi-hat', 'hihat', 'shaker', 'rim', 'conga'),
+    'arp': ('arp', 'arpeggio', 'lead', 'melody', 'hook', 'synth', 'pluck', 'guitar', 'flamenco', 'spanish guitar', 'nylon guitar', 'oud', 'strings', 'violin', 'brass', 'horn', 'horns', 'trumpet'),
+    'perc': ('perc', 'percussion', 'hat', 'hats', 'hi-hat', 'hihat', 'shaker', 'rim', 'conga', 'palmas', 'darbuka'),
     'fx': ('fx', 'riser', 'sweep', 'swell', 'impact', 'noise', 'vocal', 'chop'),
+}
+
+TIMBRE_HINTS = {
+    'flamenco': ('flamenco', 'spanish guitar', 'nylon guitar', 'acoustic guitar', 'guitar', 'rasgueado', 'andalusian'),
+    'oud': ('oud', 'arabic', 'cairo', 'maqam', 'hijaz'),
+    'strings': ('strings', 'violin', 'cello', 'orchestra', 'disco strings'),
+    'brass': ('brass', 'horn', 'horns', 'trumpet', 'sax', 'saxophone'),
+    'synth': ('acid', 'synth lead', 'saw', 'disco arp', 'bell'),
 }
 
 PATTERN_HINTS = {
     'drums': {'afro': 1, 'syncop': 1, 'disco': 2, 'funk': 2, 'half': 3, 'break': 3, 'four': 0, 'house': 0, 'club': 0},
     'bass': {'disco': 1, 'octave': 1, 'funk': 1, 'afro': 2, 'log': 2, 'sub': 3, 'sustained': 3, 'rolling': 0, 'deep': 0},
     'chords': {'pad': 1, 'sustained': 1, 'lush': 1, 'funk': 2, 'offbeat': 2, 'disco': 2, 'pluck': 3, 'broken': 3, 'rhodes': 0, 'warm': 0, 'stab': 0},
-    'arp': {'acid': 1, 'hypnotic': 1, 'hook': 2, 'melod': 2, 'bell': 3, 'sparse': 3, 'disco': 0, '16th': 0},
-    'perc': {'afro': 1, 'shaker': 1, 'disco': 2, 'open': 2, 'minimal': 3, 'sparse': 3, 'club': 0, 'shuffle': 0},
+    'arp': {'flamenco': 4, 'guitar': 4, 'spanish': 4, 'nylon': 4, 'oud': 5, 'arabic': 5, 'cairo': 5, 'acid': 1, 'hypnotic': 1, 'hook': 2, 'melod': 2, 'strings': 2, 'brass': 2, 'bell': 3, 'sparse': 3, 'disco': 0, '16th': 0},
+    'perc': {'afro': 1, 'shaker': 1, 'darbuka': 1, 'disco': 2, 'open': 2, 'palmas': 2, 'minimal': 3, 'sparse': 3, 'club': 0, 'shuffle': 0},
     'fx': {'impact': 1, 'drop': 1, 'swell': 2, 'airy': 2, 'off': 3, 'riser': 0, 'build': 0},
 }
 
@@ -132,8 +140,17 @@ def parse_rule_intent(transcript: str, state: dict | None = None) -> dict:
                     act: dict = {'action': 'set_lane', 'lane': lane, 'active': True}
                     if pat_idx is not None:
                         act['pattern'] = pat_idx
+                    timbre = None
+                    if lane == 'arp':
+                        for tb, kws in TIMBRE_HINTS.items():
+                            if any(k in t for k in kws):
+                                timbre = tb
+                                break
+                        if timbre:
+                            act['timbre'] = timbre
                     actions.append(act)
-                    summary_parts.append(f'Active {lane}' + (f' (pat {pat_idx + 1})' if pat_idx is not None else ''))
+                    detail = f' ({timbre})' if timbre else (f' (pat {pat_idx + 1})' if pat_idx is not None else '')
+                    summary_parts.append(f'Active {lane}{detail}')
 
     # 6. Master filter & reverb
     if any(w in t for w in ('open the filter', 'open filter', 'brighter', 'bright', 'sweep up')):
@@ -197,12 +214,13 @@ def compile_composer_intent(transcript: str, state: dict | None = None) -> dict:
 
     sys_prompt = (
         'You are a live electronic music conductor controlling a 6-lane beat-locked sequencer. '
+        'Only change set_genre if the user explicitly asks to switch genres. '
         'Return ONLY valid JSON: {"quantize":"next_bar"|"immediate","summary":"short string","actions":[...]}. '
         'Allowed actions:\n'
         '- {"action":"set_genre","genre":"deep_house"|"disco"|"afrohouse"|"organic_house"|"techno"}\n'
         '- {"action":"set_bpm","bpm":85..155}\n'
         '- {"action":"set_key","key":"Am"|"Fm"|"Dm"|"Cm"}\n'
-        '- {"action":"set_lane","lane":"drums"|"bass"|"chords"|"arp"|"perc"|"fx","active":true|false,"pattern":0..3}\n'
+        '- {"action":"set_lane","lane":"drums"|"bass"|"chords"|"arp"|"perc"|"fx","active":true|false,"pattern":0..5,"timbre":"synth"|"flamenco"|"oud"|"strings"|"brass"}\n'
         '- {"action":"solo_lanes","lanes":[...]}\n'
         '- {"action":"breakdown","bars":2..8}\n'
         '- {"action":"drop"}\n'

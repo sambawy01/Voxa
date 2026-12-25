@@ -57,7 +57,7 @@ WORKDIR /app
 # dictionary. misaki[ja] is avoided on purpose: it pulls `unidic`, whose 770 MB dictionary
 # is a separate download, and fugashi prefers it over unidic-lite and then fails to start.
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake \
-    && pip install --index-url https://download.pytorch.org/whl/cpu torch \
+    && pip install --index-url https://download.pytorch.org/whl/cpu "torch<2.15" \
     && pip install "kokoro>=0.9.4" soundfile numpy "misaki[zh]>=0.9.4" cryptography onnxruntime==1.21.1 lameenc==1.9.0 \
         fugashi jaconv mojimoji pyopenjtalk unidic-lite \
     && apt-get purge -y build-essential cmake && apt-get autoremove -y \
@@ -96,7 +96,7 @@ COPY vendor/zonos-studio /app/static/zonos-studio-a50e141
 # Everything is local now; fail fast rather than reach the network at runtime.
 ENV HF_HUB_OFFLINE=1
 
-COPY server.py billing.py credits_store.py dpr100_audit.py dpr100_store.py music.py podcast.py agentapi.py analytics.py episodes.py voices.json /app/
+COPY server.py billing.py composer_intent.py credits_store.py dpr100_audit.py dpr100_store.py music.py podcast.py agentapi.py analytics.py episodes.py voices.json /app/
 COPY web /app/web
 
 EXPOSE 8080

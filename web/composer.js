@@ -71,7 +71,7 @@
   ];
 
   const GENRE_PRESETS = {
-    deep_house:    { bpm: 123, key: 'Am', world: 'obsidian', lanes: { drums: [true,0],  bass: [true,0],  chords: [true,0], arp: [false,2], perc: [true,0],  fx: [false,0] } },
+    deep_house:    { bpm: 123, key: 'Am', world: 'obsidian', lanes: { drums: [true,0],  bass: [true,0],  chords: [true,4], arp: [true,4],  perc: [true,0],  fx: [false,0] } },
     disco:         { bpm: 122, key: 'Fm', world: 'disco',    lanes: { drums: [true,2],  bass: [true,1],  chords: [true,2], arp: [true,0],  perc: [true,2],  fx: [true,1]  } },
     afrohouse:     { bpm: 120, key: 'Dm', world: 'obsidian', lanes: { drums: [true,1],  bass: [true,2],  chords: [true,1], arp: [true,3],  perc: [true,1],  fx: [false,2] } },
     organic_house: { bpm: 118, key: 'Cm', world: 'obsidian', lanes: { drums: [true,1],  bass: [true,3],  chords: [true,1], arp: [true,2],  perc: [true,1],  fx: [true,2]  } },
@@ -1293,7 +1293,7 @@
             <span class="lane-ch">CH ${lane.ch}</span>
           </div>
           <div class="lane-btns">
-            <button type="button" class="mini-btn${lane.active ? ' on' : ''}" data-act="toggle">${lane.active ? 'ON' : 'MUTE'}</button>
+            <button type="button" class="mini-btn${lane.active ? ' on' : ''}" data-act="toggle">${lane.active ? 'ON' : 'OFF'}</button>
             <button type="button" class="mini-btn solo${lane.solo ? ' on' : ''}" data-act="solo">S</button>
             <select class="lane-pat" aria-label="${lane.name} pattern">${patOpts}</select>
           </div>
@@ -1302,7 +1302,7 @@
         <div class="lane-right">
           <input type="range" class="lane-vol" min="0" max="1" step="0.02" value="${lane.volume}" aria-label="${lane.name} volume">
           <label class="stem-lbl${lane.stemBuffer ? ' loaded' : ''}" title="Load a WAV/MP3 stem onto this lane">
-            ${lane.stemName ? lane.stemName : '+ Audio Stem'}
+            ${lane.stemName ? lane.stemName : '+ Stem'}
             <input type="file" accept="audio/*" hidden>
           </label>
         </div>
@@ -1318,6 +1318,8 @@
       });
       row.querySelector('.lane-pat').addEventListener('change', (e) => {
         setLanePattern(lane, Number(e.target.value));
+        lane.active = true;
+        if (lane.timbre === 'piano') { ensureAudio(); ensureSalamanderLoaded(); }
         renderLanes();
       });
       row.querySelectorAll('.step-pad').forEach((pad) => {
@@ -1325,6 +1327,7 @@
           const s = Number(pad.dataset.step);
           if (lane.id === 'drums') lane.steps[s] = lane.steps[s] ? 0 : (s % 4 === 0 ? 2 : 3);
           else lane.steps[s] = lane.steps[s] ? 0 : 1;
+          if (lane.steps[s]) lane.active = true;
           renderLanes();
         });
       });

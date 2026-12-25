@@ -169,11 +169,12 @@ ISOLATION = {'Cross-Origin-Opener-Policy': 'same-origin',
 # are filled from web_values().
 # Served without cross-origin isolation: Paddle's checkout runs in a frame from Paddle's own
 # site, which an isolated page would refuse to embed.
-PLAIN_PAGES = {'/checkout', '/music', '/forge', '/benchmark', '/dpr100'}
+PLAIN_PAGES = {'/checkout', '/music', '/forge', '/benchmark', '/dpr100', '/composer'}
 WEB_PAGES = {'/': 'forge.html', '/speak': 'index.html', '/voxa.css': 'voxa.css', '/checkout': 'checkout.html', '/pricing': 'pricing.html', '/terms': 'terms.html',
              '/privacy': 'privacy.html', '/refunds': 'refunds.html', '/lite/benchmark': 'lite-benchmark.html', '/book': 'book.html', '/book.js': 'book.js',
              '/mp3-worker.js': 'mp3-worker.js', '/credits': 'credits.html',
              '/music': 'music.html', '/music.js': 'music.js', '/music-logic.js': 'music-logic.js', '/forge': 'forge.html',
+             '/composer': 'composer.html', '/composer.js': 'composer.js',
              '/benchmark': 'benchmark.html', '/dpr100': 'benchmark.html', '/benchmark.js': 'benchmark.js',
              '/podcast': 'podcast.html', '/player': 'player.html', '/integrations': 'integrations.html', '/storage': 'storage.html', '/shows': 'shows.html', '/stats': 'stats.html', '/claude': 'integrations.html', '/podcast.js': 'podcast.js', '/preview.js': 'preview.js',
              '/listen': 'listen.html', '/listen.js': 'listen.js', '/manifest.webmanifest': 'manifest.webmanifest',
@@ -2121,6 +2122,14 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError) as e:
                 raise BadRequest(str(e))
             return self._send(201, saved)
+        if p == '/api/composer/intent':
+            import composer_intent
+            body = self._small_json()
+            transcript = str(body.get('transcript') or '').strip()
+            if not transcript:
+                raise BadRequest('transcript is required')
+            state = body.get('state') if isinstance(body.get('state'), dict) else {}
+            return self._send(200, composer_intent.compile_composer_intent(transcript, state))
         if p.startswith('/api/music/'):
             return self._music_post(p)
         if ON_DEVICE_ONLY and (p in ('/api/jobs', '/api/tts') or p.startswith('/api/podcast/')):

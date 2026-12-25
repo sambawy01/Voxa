@@ -1,0 +1,247 @@
+"""Voxa 3D Composer Studio — Voice-to-JSON Musical Intent Compiler.
+
+Translates natural producer voice/text commands into bar-quantized sequencer
+and DAW actions. Runs an instant deterministic parser (< 2 ms) and optionally
+enhances nuanced creative prompts via DeepSeek when DEEPSEEK_API_KEY is set.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.request
+
+VALID_LANES = ('drums', 'bass', 'chords', 'arp', 'perc', 'fx')
+VALID_GENRES = ('deep_house', 'disco', 'afrohouse', 'organic_house', 'techno')
+VALID_KEYS = ('Am', 'Fm', 'Dm', 'Cm')
+VALID_WORLDS = ('obsidian', 'disco', 'minimal')
+
+LANE_ALIASES = {
+    'drums': ('drum', 'drums', 'kick', 'beat', '909', 'snare', 'clap'),
+    'bass': ('bass', 'bassline', 'sub', 'sub-bass', 'low end', 'low-end', '808', 'log drum'),
+    'chords': ('chord', 'chords', 'rhodes', 'keys', 'piano', 'pad', 'pads', 'synth chords'),
+    'arp': ('arp', 'arpeggio', 'lead', 'melody', 'hook', 'synth', 'pluck'),
+    'perc': ('perc', 'percussion', 'hat', 'hats', 'hi-hat', 'hihat', 'shaker', 'rim', 'conga'),
+    'fx': ('fx', 'riser', 'sweep', 'swell', 'impact', 'noise', 'vocal', 'chop'),
+}
+
+PATTERN_HINTS = {
+    'drums': {'afro': 1, 'syncop': 1, 'disco': 2, 'funk': 2, 'half': 3, 'break': 3, 'four': 0, 'house': 0, 'club': 0},
+    'bass': {'disco': 1, 'octave': 1, 'funk': 1, 'afro': 2, 'log': 2, 'sub': 3, 'sustained': 3, 'rolling': 0, 'deep': 0},
+    'chords': {'pad': 1, 'sustained': 1, 'lush': 1, 'funk': 2, 'offbeat': 2, 'disco': 2, 'pluck': 3, 'broken': 3, 'rhodes': 0, 'warm': 0, 'stab': 0},
+    'arp': {'acid': 1, 'hypnotic': 1, 'hook': 2, 'melod': 2, 'bell': 3, 'sparse': 3, 'disco': 0, '16th': 0},
+    'perc': {'afro': 1, 'shaker': 1, 'disco': 2, 'open': 2, 'minimal': 3, 'sparse': 3, 'club': 0, 'shuffle': 0},
+    'fx': {'impact': 1, 'drop': 1, 'swell': 2, 'airy': 2, 'off': 3, 'riser': 0, 'build': 0},
+}
+
+
+def _find_lanes(text: str) -> list[str]:
+    found = []
+    for lane, words in LANE_ALIASES.items():
+        if any(re.search(rf'\b{re.escape(w)}\b', text) for w in words):
+            found.append(lane)
+    return found
+
+
+def parse_rule_intent(transcript: str, state: dict | None = None) -> dict:
+    """Fast deterministic musical intent parser — always works offline with 0 ms latency."""
+    raw = (transcript or '').strip()
+    t = raw.lower()
+    actions: list[dict] = []
+    summary_parts: list[str] = []
+    quantize = 'next_bar'
+
+    # 1. Genre preset switch
+    genre_map = [
+        ('disco', 'disco', 'Switched to Disco (122 BPM · Fm)'),
+        ('afro', 'afrohouse', 'Switched to Afrohouse (120 BPM · Dm)'),
+        ('organic', 'organic_house', 'Switched to Organic House (118 BPM · Cm)'),
+        ('techno', 'techno', 'Switched to Late-Night Techno (128 BPM · Am)'),
+        ('deep house', 'deep_house', 'Switched to Deep House (123 BPM · Am)'),
+    ]
+    for kw, gid, msg in genre_map:
+        if kw in t and any(w in t for w in ('switch', 'start', 'play', 'mode', 'groove', 'vibe', 'preset', 'make it', 'change to')):
+            actions.append({'action': 'set_genre', 'genre': gid})
+            summary_parts.append(msg)
+            break
+
+    # 2. Explicit BPM
+    m_bpm = re.search(r'\b(9[0-9]|1[0-5][0-9])\s*bpm\b', t)
+    if m_bpm:
+        bpm = max(85, min(155, int(m_bpm.group(1))))
+        actions.append({'action': 'set_bpm', 'bpm': bpm})
+        summary_parts.append(f'Tempo → {bpm} BPM')
+    elif 'faster' in t or 'speed up' in t:
+        cur = int((state or {}).get('bpm', 123))
+        bpm = min(150, cur + 4)
+        actions.append({'action': 'set_bpm', 'bpm': bpm})
+        summary_parts.append(f'Tempo → {bpm} BPM')
+    elif 'slower' in t or 'slow down' in t:
+        cur = int((state or {}).get('bpm', 123))
+        bpm = max(90, cur - 4)
+        actions.append({'action': 'set_bpm', 'bpm': bpm})
+        summary_parts.append(f'Tempo → {bpm} BPM')
+
+    # 3. Key switch
+    key_patterns = [
+        (r'\ba\s*minor\b|\bam\b', 'Am'),
+        (r'\bf\s*minor\b|\bfm\b', 'Fm'),
+        (r'\bd\s*minor\b|\bdm\b', 'Dm'),
+        (r'\bc\s*minor\b|\bcm\b', 'Cm'),
+    ]
+    for pat, k in key_patterns:
+        if re.search(pat, t):
+            actions.append({'action': 'set_key', 'key': k})
+            summary_parts.append(f'Key → {k}')
+            break
+
+    # 4. Macro cues: Drop / Breakdown
+    if any(w in t for w in ('breakdown', 'break down', 'strip it back', 'strip back')):
+        bars = 4
+        m_bars = re.search(r'(\d+)\s*bar', t)
+        if m_bars:
+            bars = max(1, min(16, int(m_bars.group(1))))
+        actions.append({'action': 'breakdown', 'bars': bars})
+        summary_parts.append(f'{bars}-bar breakdown queued')
+    elif any(w in t for w in ('drop it', 'hit the drop', 'bring everything', 'full beat', 'slam it', 'all in')):
+        actions.append({'action': 'drop'})
+        summary_parts.append('Full club drop on Beat 1')
+
+    # 5. Lane add / mute / solo / pattern
+    lanes = _find_lanes(t)
+    is_mute = any(w in t for w in ('mute', 'cut', 'remove', 'kill', 'drop the', 'take out', 'stop the', 'no '))
+    is_solo = 'solo' in t or 'only ' in t or 'except ' in t
+    is_add = any(w in t for w in ('bring in', 'add', 'enable', 'unmute', 'turn on', 'swap', 'switch', 'funky', 'warm', 'rolling', 'more '))
+
+    if lanes:
+        if is_solo:
+            actions.append({'action': 'solo_lanes', 'lanes': lanes})
+            summary_parts.append(f"Solo {', '.join(lanes)}")
+        else:
+            for lane in lanes:
+                pat_idx = None
+                for hint, idx in PATTERN_HINTS.get(lane, {}).items():
+                    if hint in t:
+                        pat_idx = idx
+                        break
+                if is_mute and not ('bring in' in t or 'add' in t):
+                    actions.append({'action': 'set_lane', 'lane': lane, 'active': False})
+                    summary_parts.append(f'Muted {lane}')
+                else:
+                    act: dict = {'action': 'set_lane', 'lane': lane, 'active': True}
+                    if pat_idx is not None:
+                        act['pattern'] = pat_idx
+                    actions.append(act)
+                    summary_parts.append(f'Active {lane}' + (f' (pat {pat_idx + 1})' if pat_idx is not None else ''))
+
+    # 6. Master filter & reverb
+    if any(w in t for w in ('open the filter', 'open filter', 'brighter', 'bright', 'sweep up')):
+        actions.append({'action': 'set_filter', 'cutoff': 16000})
+        summary_parts.append('Filter open (16 kHz)')
+        quantize = 'immediate'
+    elif any(w in t for w in ('close the filter', 'underwater', 'muffled', 'darker', 'dark', 'low pass', 'lowpass', 'sweep down')):
+        actions.append({'action': 'set_filter', 'cutoff': 680})
+        summary_parts.append('Filter closed (680 Hz)')
+        quantize = 'immediate'
+    if any(w in t for w in ('more reverb', 'add reverb', 'space', 'wash', 'wet', 'echo', 'delay')):
+        actions.append({'action': 'set_reverb', 'wet': 0.65})
+        summary_parts.append('Reverb space → 65%')
+        quantize = 'immediate'
+    elif any(w in t for w in ('dry', 'less reverb', 'no reverb', 'tight')):
+        actions.append({'action': 'set_reverb', 'wet': 0.14})
+        summary_parts.append('Mix dry (14% reverb)')
+        quantize = 'immediate'
+
+    # 7. Visual world switch
+    if 'disco mirror' in t or 'neon' in t or ('disco' in t and 'visual' in t):
+        actions.append({'action': 'set_world', 'world': 'disco'})
+        summary_parts.append('Visual world → Disco Mirror')
+    elif 'minimal' in t or 'wireframe' in t:
+        actions.append({'action': 'set_world', 'world': 'minimal'})
+        summary_parts.append('Visual world → Minimal Studio')
+    elif 'obsidian' in t or 'brass' in t:
+        actions.append({'action': 'set_world', 'world': 'obsidian'})
+        summary_parts.append('Visual world → Obsidian Brass')
+
+    # 8. Transport
+    if re.search(r'\b(stop|pause)\b', t) and not lanes:
+        actions.append({'action': 'transport', 'playing': False})
+        summary_parts.append('Transport stopped')
+        quantize = 'immediate'
+    elif re.search(r'\b(start|play)\b', t) and not actions:
+        actions.append({'action': 'transport', 'playing': True})
+        summary_parts.append('Transport playing')
+        quantize = 'immediate'
+
+    return {
+        'event': 'voice.prompt',
+        'ts': round(time.time(), 2),
+        'transcript': raw,
+        'quantize': quantize,
+        'actions': actions,
+        'summary': ' · '.join(summary_parts) if summary_parts else 'Parsed cue (no parameter change)',
+        'engine': 'rules',
+    }
+
+
+def compile_composer_intent(transcript: str, state: dict | None = None) -> dict:
+    """Parse voice/text cue with fast local rules, falling back to DeepSeek for nuanced prompts."""
+    parsed = parse_rule_intent(transcript, state)
+    if parsed['actions']:
+        return parsed
+
+    api_key = os.environ.get('DEEPSEEK_API_KEY', '').strip()
+    if not api_key or not transcript.strip():
+        return parsed
+
+    sys_prompt = (
+        'You are a live electronic music conductor controlling a 6-lane beat-locked sequencer. '
+        'Return ONLY valid JSON: {"quantize":"next_bar"|"immediate","summary":"short string","actions":[...]}. '
+        'Allowed actions:\n'
+        '- {"action":"set_genre","genre":"deep_house"|"disco"|"afrohouse"|"organic_house"|"techno"}\n'
+        '- {"action":"set_bpm","bpm":85..155}\n'
+        '- {"action":"set_key","key":"Am"|"Fm"|"Dm"|"Cm"}\n'
+        '- {"action":"set_lane","lane":"drums"|"bass"|"chords"|"arp"|"perc"|"fx","active":true|false,"pattern":0..3}\n'
+        '- {"action":"solo_lanes","lanes":[...]}\n'
+        '- {"action":"breakdown","bars":2..8}\n'
+        '- {"action":"drop"}\n'
+        '- {"action":"set_filter","cutoff":250..18000}\n'
+        '- {"action":"set_reverb","wet":0.0..0.85}\n'
+        '- {"action":"set_world","world":"obsidian"|"disco"|"minimal"}'
+    )
+    payload = {
+        'model': os.environ.get('DEEPSEEK_MODEL', 'deepseek-chat'),
+        'temperature': 0.2,
+        'max_tokens': 300,
+        'response_format': {'type': 'json_object'},
+        'messages': [
+            {'role': 'system', 'content': sys_prompt},
+            {'role': 'user', 'content': f'Current state: {json.dumps(state or {})}\nCommand: {transcript}'},
+        ],
+    }
+    try:
+        req = urllib.request.Request(
+            'https://api.deepseek.com/chat/completions',
+            data=json.dumps(payload).encode('utf-8'),
+            headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+            method='POST',
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+        content = data['choices'][0]['message']['content']
+        llm = json.loads(content)
+        acts = llm.get('actions')
+        if isinstance(acts, list) and acts:
+            return {
+                'event': 'voice.prompt',
+                'ts': round(time.time(), 2),
+                'transcript': transcript.strip(),
+                'quantize': llm.get('quantize', 'next_bar'),
+                'actions': acts[:8],
+                'summary': str(llm.get('summary') or 'AI conductor cue queued')[:140],
+                'engine': 'deepseek',
+            }
+    except Exception:
+        pass
+    return parsed

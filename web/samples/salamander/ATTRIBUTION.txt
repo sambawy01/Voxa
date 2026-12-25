@@ -1,0 +1,3 @@
+Salamander Grand Piano v3 (Yamaha C5) by Alexander Holm.
+Licensed under Creative Commons Attribution 3.0 Unported (CC-BY 3.0).
+Source: https://github.com/sfzinstruments/SalamanderGrandPiano

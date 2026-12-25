@@ -1588,6 +1588,16 @@ class Handler(BaseHTTPRequestHandler):
                     'Cache-Control': 'public, max-age=604800',
                     'Cross-Origin-Resource-Policy': 'same-origin',
                 })
+        m_smp = re.fullmatch(r'/samples/salamander/([A-G]s?[1-6]\.mp3)', p)
+        if m_smp:
+            smp_path = os.path.join(WEB_DIR, 'samples', 'salamander', m_smp.group(1))
+            if not os.path.isfile(smp_path):
+                return self._send(404, {'error': 'sample not found'})
+            with open(smp_path, 'rb') as f:
+                return self._send(200, f.read(), 'audio/mpeg', {
+                    'Cache-Control': 'public, max-age=31536000, immutable',
+                    'Cross-Origin-Resource-Policy': 'same-origin',
+                })
         if ON_DEVICE_ONLY and p in SERVER_VOICE_PAGES and not (billing.stripe_enabled() and p in ('/pricing', '/checkout')):
             return self._send(302, {'redirect': '/'}, extra={'Location': '/', 'Cache-Control': 'no-cache'})
         if p == '/api/episodes':

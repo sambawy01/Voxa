@@ -29,6 +29,7 @@ LANE_ALIASES = {
 TIMBRE_HINTS = {
     'flamenco': ('flamenco', 'spanish guitar', 'nylon guitar', 'acoustic guitar', 'guitar', 'rasgueado', 'andalusian'),
     'oud': ('oud', 'arabic', 'cairo', 'maqam', 'hijaz'),
+    'piano': ('grand piano', 'salamander', 'acoustic piano', 'piano'),
     'strings': ('strings', 'violin', 'cello', 'orchestra', 'disco strings'),
     'brass': ('brass', 'horn', 'horns', 'trumpet', 'sax', 'saxophone'),
     'synth': ('acid', 'synth lead', 'saw', 'disco arp', 'bell'),
@@ -37,7 +38,7 @@ TIMBRE_HINTS = {
 PATTERN_HINTS = {
     'drums': {'afro': 1, 'syncop': 1, 'disco': 2, 'funk': 2, 'half': 3, 'break': 3, 'four': 0, 'house': 0, 'club': 0},
     'bass': {'disco': 1, 'octave': 1, 'funk': 1, 'afro': 2, 'log': 2, 'sub': 3, 'sustained': 3, 'rolling': 0, 'deep': 0},
-    'chords': {'pad': 1, 'sustained': 1, 'lush': 1, 'funk': 2, 'offbeat': 2, 'disco': 2, 'pluck': 3, 'broken': 3, 'rhodes': 0, 'warm': 0, 'stab': 0},
+    'chords': {'piano': 4, 'grand': 4, 'salamander': 4, 'pad': 1, 'sustained': 1, 'lush': 1, 'funk': 2, 'offbeat': 2, 'disco': 2, 'pluck': 3, 'broken': 3, 'rhodes': 0, 'warm': 0, 'stab': 0},
     'arp': {'flamenco': 4, 'guitar': 4, 'spanish': 4, 'nylon': 4, 'oud': 5, 'arabic': 5, 'cairo': 5, 'acid': 1, 'hypnotic': 1, 'hook': 2, 'melod': 2, 'strings': 2, 'brass': 2, 'bell': 3, 'sparse': 3, 'disco': 0, '16th': 0},
     'perc': {'afro': 1, 'shaker': 1, 'darbuka': 1, 'disco': 2, 'open': 2, 'palmas': 2, 'minimal': 3, 'sparse': 3, 'club': 0, 'shuffle': 0},
     'fx': {'impact': 1, 'drop': 1, 'swell': 2, 'airy': 2, 'off': 3, 'riser': 0, 'build': 0},
@@ -141,7 +142,7 @@ def parse_rule_intent(transcript: str, state: dict | None = None) -> dict:
                     if pat_idx is not None:
                         act['pattern'] = pat_idx
                     timbre = None
-                    if lane == 'arp':
+                    if lane in ('arp', 'chords'):
                         for tb, kws in TIMBRE_HINTS.items():
                             if any(k in t for k in kws):
                                 timbre = tb

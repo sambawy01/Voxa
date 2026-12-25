@@ -68,6 +68,12 @@ class ComposerIntentParserTest(unittest.TestCase):
             oud['actions'],
         )
 
+        piano = composer_intent.parse_rule_intent('Add grand piano')
+        self.assertIn(
+            {'action': 'set_lane', 'lane': 'chords', 'active': True, 'pattern': 4, 'timbre': 'piano'},
+            piano['actions'],
+        )
+
     def test_filter_reverb_world_and_transport(self):
         filt = composer_intent.parse_rule_intent('Close the filter underwater and add more reverb')
         self.assertEqual(filt['quantize'], 'immediate')
@@ -109,6 +115,12 @@ class ComposerHttpTest(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             js = resp.read().decode('utf-8')
             self.assertIn('exportMultitrackMidi', js)
+            self.assertIn('trigSalamanderNote', js)
+
+        with urllib.request.urlopen(self._url('/samples/salamander/C4.mp3'), timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.headers.get('Content-Type'), 'audio/mpeg')
+            self.assertGreater(len(resp.read()), 10000)
 
     def test_composer_intent_endpoint_ok_and_bad_request(self):
         payload = json.dumps({

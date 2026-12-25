@@ -30,12 +30,13 @@
       ],
     },
     {
-      id: 'chords', name: 'Rhodes & Chords', ch: 3, color: '#e59866',
+      id: 'chords', name: 'Rhodes & Piano', ch: 3, color: '#e59866',
       patterns: [
-        { label: 'Warm Stabs',    steps: [1,0,0,0, 0,0,1,0, 0,0,0,1, 0,0,0,0] },
-        { label: 'Sustained Pad', steps: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
-        { label: 'Offbeat Funk',  steps: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0] },
-        { label: 'Broken Pluck',  steps: [1,0,0,1, 0,1,0,0, 1,0,0,1, 0,0,1,0] },
+        { label: 'Warm Stabs',          timbre: 'rhodes', steps: [1,0,0,0, 0,0,1,0, 0,0,0,1, 0,0,0,0] },
+        { label: 'Sustained Pad',       timbre: 'rhodes', steps: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0] },
+        { label: 'Offbeat Funk',        timbre: 'rhodes', steps: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0] },
+        { label: 'Broken Pluck',        timbre: 'rhodes', steps: [1,0,0,1, 0,1,0,0, 1,0,0,1, 0,0,1,0] },
+        { label: 'Salamander Grand C5', timbre: 'piano',  steps: [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0] },
       ],
     },
     {
@@ -274,7 +275,79 @@
     osc.stop(t + dur + 0.02); sub.stop(t + dur + 0.02);
   }
 
-  function trigChords(t, chordMidiNotes, vol, dur) {
+  // ── Salamander Grand Piano v3 Multi-Sampler (Yamaha C5, CC-BY 3.0 Alexander Holm) ──
+  const SALAMANDER_MAP = [
+    [33, 'A1.mp3'], [36, 'C2.mp3'], [39, 'Ds2.mp3'], [42, 'Fs2.mp3'],
+    [45, 'A2.mp3'], [48, 'C3.mp3'], [51, 'Ds3.mp3'], [54, 'Fs3.mp3'],
+    [57, 'A3.mp3'], [60, 'C4.mp3'], [63, 'Ds4.mp3'], [66, 'Fs4.mp3'],
+    [69, 'A4.mp3'], [72, 'C5.mp3'], [75, 'Ds5.mp3'], [78, 'Fs5.mp3'],
+    [81, 'A5.mp3'], [84, 'C6.mp3'],
+  ];
+  const salamanderBufs = new Map();
+  let salamanderLoading = false;
+
+  function ensureSalamanderLoaded() {
+    if (!actx || salamanderLoading || salamanderBufs.size >= SALAMANDER_MAP.length) return;
+    salamanderLoading = true;
+    Promise.all(
+      SALAMANDER_MAP.map(async ([midi, file]) => {
+        try {
+          const r = await fetch(`/samples/salamander/${file}`);
+          if (!r.ok) return;
+          const ab = await r.arrayBuffer();
+          const buf = await actx.decodeAudioData(ab);
+          salamanderBufs.set(midi, buf);
+        } catch {}
+      })
+    ).then(() => {
+      salamanderLoading = false;
+      if (salamanderBufs.size > 0) {
+        setHud('sampler.ready', `Salamander Grand Piano C5 loaded (${salamanderBufs.size}/18 samples · CC-BY 3.0)`, {
+          instrument: 'Yamaha C5',
+          samples: salamanderBufs.size,
+        });
+      }
+    });
+  }
+
+  function trigSalamanderNote(t, midiNote, vol, dur) {
+    if (salamanderBufs.size === 0) {
+      ensureSalamanderLoaded();
+      return false;
+    }
+    let bestMidi = 60;
+    let bestDist = 999;
+    salamanderBufs.forEach((_, m) => {
+      const d = Math.abs(midiNote - m);
+      if (d < bestDist) { bestDist = d; bestMidi = m; }
+    });
+    const buf = salamanderBufs.get(bestMidi);
+    if (!buf) return false;
+    const src = actx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = Math.pow(2, (midiNote - bestMidi) / 12);
+    const g = actx.createGain();
+    const hold = Math.min(2.6, Math.max(0.45, dur * 1.4));
+    g.gain.setValueAtTime(vol * 0.52, t);
+    g.gain.setValueAtTime(vol * 0.46, t + hold);
+    g.gain.exponentialRampToValueAtTime(0.001, t + hold + 0.45);
+    src.connect(g);
+    g.connect(masterFilter);
+    src.start(t);
+    src.stop(t + hold + 0.48);
+    return true;
+  }
+
+  function trigChords(t, chordMidiNotes, vol, dur, timbre = 'rhodes') {
+    if (timbre === 'piano') {
+      ensureSalamanderLoaded();
+      if (salamanderBufs.size > 0) {
+        chordMidiNotes.forEach((m, idx) => {
+          trigSalamanderNote(t + idx * 0.012, m, vol, dur);
+        });
+        return;
+      }
+    }
     const flt = actx.createBiquadFilter();
     flt.type = 'lowpass';
     flt.frequency.setValueAtTime(2400, t);
@@ -598,7 +671,7 @@
       } else if (lane.id === 'chords') {
         const notes = [chordRoot, chordRoot + 3, chordRoot + 7, chordRoot + 10];
         const dur = lane.patternIdx === 1 ? sd * 14 : sd * 3.5;
-        if (!muteLocal) trigChords(time, notes, lane.volume, dur);
+        if (!muteLocal) trigChords(time, notes, lane.volume, dur, lane.timbre || 'rhodes');
         notes.forEach((n) => sendMidiNote(lane.ch, n, 88, Math.round(dur * 900)));
       } else if (lane.id === 'arp') {
         const off = lane.notes[stepIdx] ?? keyInfo.scale[stepIdx % keyInfo.scale.length];

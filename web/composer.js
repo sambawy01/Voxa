@@ -137,11 +137,33 @@
   let recChunks = [];
   let noiseBuf = null;
 
+  function unlockAudio() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch {}
+    if (!actx) return;
+    if (actx.state !== 'running') {
+      try { actx.resume(); } catch {}
+    }
+    try {
+      const b = actx.createBuffer(1, 1, actx.sampleRate);
+      const s = actx.createBufferSource();
+      s.buffer = b;
+      s.connect(actx.destination);
+      s.start(0);
+    } catch {}
+  }
+
   function ensureAudio() {
     if (actx) {
-      if (actx.state === 'suspended') actx.resume();
+      unlockAudio();
       return;
     }
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch {}
     const AC = window.AudioContext || window.webkitAudioContext;
     actx = new AC();
 
@@ -157,7 +179,7 @@
 
     // Procedural stereo hall reverb impulse
     convolver = actx.createConvolver();
-    const len = actx.sampleRate * 2.2;
+    const len = Math.floor(actx.sampleRate * 2.2);
     const imp = actx.createBuffer(2, len, actx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const ch = imp.getChannelData(c);
@@ -179,8 +201,6 @@
     analyser.smoothingTimeConstant = 0.8;
     fftData = new Uint8Array(analyser.frequencyBinCount);
 
-    recordDest = actx.createMediaStreamDestination();
-
     masterFilter.connect(dryGain);
     masterFilter.connect(convolver);
     convolver.connect(wetGain);
@@ -188,12 +208,20 @@
     wetGain.connect(limiter);
     limiter.connect(analyser);
     analyser.connect(actx.destination);
-    limiter.connect(recordDest);
+
+    try {
+      recordDest = actx.createMediaStreamDestination();
+      limiter.connect(recordDest);
+    } catch {
+      recordDest = null;
+    }
 
     // Precompute 1s white noise buffer for hats/claps/risers
     noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+    unlockAudio();
   }
 
   function setFilterCutoff(hz, fromMidiOrHand = false) {
@@ -697,6 +725,10 @@
   }
 
   function schedulerTick() {
+    if (!actx || actx.state !== 'running') return;
+    if (nextStepTime < actx.currentTime - 0.15) {
+      nextStepTime = actx.currentTime + 0.03;
+    }
     while (nextStepTime < actx.currentTime + 0.11) {
       scheduleStep(state.step, state.bar, nextStepTime);
       nextStepTime += stepDuration();
@@ -1441,7 +1473,13 @@
     });
 
     document.querySelectorAll('.cue-chip').forEach((chip) => {
-      chip.addEventListener('click', () => submitCue(chip.dataset.cue));
+      chip.addEventListener('click', () => {
+        ensureAudio();
+        submitCue(chip.dataset.cue);
+      });
+    });
+    ['touchstart', 'pointerdown'].forEach((ev) => {
+      window.addEventListener(ev, () => { if (actx && actx.state !== 'running') unlockAudio(); }, { passive: true });
     });
 
     const puck = document.getElementById('ptt-puck');

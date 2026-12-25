@@ -817,9 +817,13 @@
       case 'set_lane': {
         const l = laneById(a.lane);
         if (!l) break;
-        if (typeof a.active === 'boolean') l.active = a.active;
+        if (typeof a.active === 'boolean') {
+          l.active = a.active;
+          if (a.active) state.lanes.forEach((x) => { x.solo = false; });
+        }
         if (typeof a.pattern === 'number') setLanePattern(l, a.pattern);
         if (typeof a.timbre === 'string' && a.timbre) l.timbre = a.timbre;
+        if (l.timbre === 'piano') { ensureAudio(); ensureSalamanderLoaded(); }
         break;
       }
       case 'solo_lanes': {
@@ -1341,25 +1345,39 @@
       `;
 
       row.querySelector('[data-act="toggle"]').addEventListener('click', () => {
-        lane.active = !lane.active;
+        ensureAudio();
+        if (!isLaneAudible(lane)) {
+          lane.active = true;
+          state.lanes.forEach((x) => { x.solo = false; });
+        } else {
+          lane.active = !lane.active;
+        }
         renderLanes();
       });
       row.querySelector('[data-act="solo"]').addEventListener('click', () => {
+        ensureAudio();
         lane.solo = !lane.solo;
+        if (lane.solo) lane.active = true;
         renderLanes();
       });
       row.querySelector('.lane-pat').addEventListener('change', (e) => {
+        ensureAudio();
         setLanePattern(lane, Number(e.target.value));
         lane.active = true;
-        if (lane.timbre === 'piano') { ensureAudio(); ensureSalamanderLoaded(); }
+        state.lanes.forEach((x) => { x.solo = false; });
+        if (lane.timbre === 'piano') ensureSalamanderLoaded();
         renderLanes();
       });
       row.querySelectorAll('.step-pad').forEach((pad) => {
         pad.addEventListener('click', () => {
+          ensureAudio();
           const s = Number(pad.dataset.step);
           if (lane.id === 'drums') lane.steps[s] = lane.steps[s] ? 0 : (s % 4 === 0 ? 2 : 3);
           else lane.steps[s] = lane.steps[s] ? 0 : 1;
-          if (lane.steps[s]) lane.active = true;
+          if (lane.steps[s]) {
+            lane.active = true;
+            state.lanes.forEach((x) => { x.solo = false; });
+          }
           renderLanes();
         });
       });

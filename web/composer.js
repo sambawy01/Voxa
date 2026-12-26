@@ -409,12 +409,12 @@
     // Warm nylon-string excitation (softened noise burst + finger pluck fundamental)
     const decay = style === 'oud' ? 0.991 : 0.9945;
     let prev = 0;
-    for (let i = 0; i < period; i++) {
+    for (let i = 0; i <= period && i < len; i++) {
       const n = (Math.random() * 2 - 1) * 0.65 + Math.sin((2 * Math.PI * i) / period) * 0.35;
       prev = prev * 0.42 + n * 0.58;
       out[i] = prev;
     }
-    for (let i = period; i < len; i++) {
+    for (let i = period + 1; i < len; i++) {
       out[i] = decay * 0.5 * (out[i - period] + out[i - period - 1]);
     }
 

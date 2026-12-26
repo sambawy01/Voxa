@@ -18,11 +18,11 @@ VALID_KEYS = ('Am', 'Fm', 'Dm', 'Cm')
 VALID_WORLDS = ('obsidian', 'disco', 'minimal')
 
 LANE_ALIASES = {
-    'drums': ('drum', 'drums', 'kick', 'beat', '909', 'snare', 'clap'),
-    'bass': ('bass', 'bassline', 'sub', 'sub-bass', 'low end', 'low-end', '808', 'log drum'),
-    'chords': ('chord', 'chords', 'rhodes', 'keys', 'piano', 'pad', 'pads', 'synth chords'),
+    'drums': ('drum', 'drums', 'kick', 'kick drum', 'beat', '909', 'snare', 'clap'),
+    'bass': ('bass', 'bassline', 'bass line', 'baseline', 'base line', 'sub', 'sub-bass', 'sub bass', 'low end', 'low-end', '808', 'log drum'),
+    'chords': ('chord', 'chords', 'cord', 'cords', 'rhodes', 'keys', 'piano', 'grand piano', 'salamander', 'pad', 'pads', 'synth chords'),
     'arp': ('arp', 'arpeggio', 'lead', 'melody', 'hook', 'synth', 'pluck', 'guitar', 'flamenco', 'spanish guitar', 'nylon guitar', 'oud', 'strings', 'violin', 'brass', 'horn', 'horns', 'trumpet'),
-    'perc': ('perc', 'percussion', 'hat', 'hats', 'hi-hat', 'hihat', 'shaker', 'rim', 'conga', 'palmas', 'darbuka'),
+    'perc': ('perc', 'percussion', 'hat', 'hats', 'hi-hat', 'hihat', 'hi hat', 'high hat', 'high hats', 'shaker', 'shakers', 'rim', 'conga', 'palmas', 'darbuka'),
     'fx': ('fx', 'riser', 'sweep', 'swell', 'impact', 'noise', 'vocal', 'chop'),
 }
 
@@ -203,25 +203,82 @@ def parse_rule_intent(transcript: str, state: dict | None = None) -> dict:
     }
 
 
+CREATIVE_WORDS = (
+    'variation', 'vary', 'different', 'custom', 'compose', 'write', 'invent', 'weird',
+    'jazzy', 'emotional', 'bouncy', 'syncopated', 'groovy', 'complex', 'ghost', 'triplet',
+    'descending', 'ascending', 'arpeggiated', 'wild', 'minimalist', 'garage', 'ukg',
+    'switch it up', 'change it up', 'new melody', 'new pattern', 'new groove',
+)
+
+
+def _wants_custom_composition(text: str) -> bool:
+    t = (text or '').lower()
+    return any(w in t for w in CREATIVE_WORDS)
+
+
+def _sanitize_custom_action(act: dict) -> dict | None:
+    if not isinstance(act, dict) or not act.get('action'):
+        return None
+    if act['action'] == 'set_lane':
+        if act.get('lane') not in VALID_LANES:
+            return None
+        clean: dict = {'action': 'set_lane', 'lane': act['lane']}
+        if isinstance(act.get('active'), bool):
+            clean['active'] = act['active']
+        if isinstance(act.get('pattern'), int):
+            clean['pattern'] = max(0, min(5, act['pattern']))
+        if isinstance(act.get('timbre'), str) and act['timbre'] in ('synth', 'flamenco', 'oud', 'piano', 'rhodes', 'strings', 'brass'):
+            clean['timbre'] = act['timbre']
+        steps = act.get('steps')
+        if isinstance(steps, list) and len(steps) == 16:
+            clean['steps'] = [max(0, min(3, int(x))) for x in steps]
+        notes = act.get('notes')
+        if isinstance(notes, list) and len(notes) == 16:
+            clean['notes'] = [max(-12, min(24, int(x))) for x in notes]
+        if isinstance(act.get('label'), str) and act['label'].strip():
+            clean['label'] = act['label'].strip()[:28]
+        return clean
+    return act
+
+
 def compile_composer_intent(transcript: str, state: dict | None = None) -> dict:
-    """Parse voice/text cue with fast local rules, falling back to DeepSeek for nuanced prompts."""
-    parsed = parse_rule_intent(transcript, state)
-    if parsed['actions']:
+    """Parse voice/text cue with fast local rules, or surgical DeepSeek custom-pattern composer."""
+    raw = (transcript or '').strip()
+    parsed = parse_rule_intent(raw, state)
+    wants_creative = _wants_custom_composition(raw)
+
+    if parsed['actions'] and not wants_creative:
         return parsed
 
     api_key = os.environ.get('DEEPSEEK_API_KEY', '').strip()
-    if not api_key or not transcript.strip():
+    if not api_key or not raw:
+        if wants_creative and not parsed['actions']:
+            lanes = _find_lanes(raw.lower()) or ['bass']
+            return {
+                'event': 'voice.prompt',
+                'ts': round(time.time(), 2),
+                'transcript': raw,
+                'quantize': 'next_bar',
+                'actions': [{'action': 'mutate_lane', 'lane': l} for l in lanes],
+                'summary': f"Generated fresh variation on {', '.join(lanes)}",
+                'engine': 'rules',
+            }
         return parsed
 
     sys_prompt = (
-        'You are a live electronic music conductor controlling a 6-lane beat-locked sequencer. '
-        'Only change set_genre if the user explicitly asks to switch genres. '
-        'Return ONLY valid JSON: {"quantize":"next_bar"|"immediate","summary":"short string","actions":[...]}. '
+        'You are a surgical, musical electronic composer controlling a 6-lane 16-step sequencer.\n'
+        'STRICT RULES:\n'
+        '1. ONLY modify the exact lane(s) or parameter(s) the user explicitly asked for. '
+        'NEVER turn on or alter unrequested lanes (e.g. if user says "add a bassline", ONLY touch "bass", NEVER touch chords/arp/drums/perc). '
+        'NEVER emit set_genre unless the user explicitly asks to switch genres.\n'
+        '2. To avoid generic canned loops, compose a genuinely musical, syncopated 16-step pattern using "steps" (16 ints: 0=rest, 1=hit, 2=accent/kick, 3=kick+clap) '
+        'and "notes" (16 semitone offsets from the key root, e.g. minor scale [0,2,3,5,7,8,10,12,15] or Phrygian flamenco [0,1,4,5,7,8,10,12]) plus a short "label".\n'
+        'Return ONLY valid JSON: {"quantize":"next_bar"|"immediate","summary":"short string","actions":[...]}.\n'
         'Allowed actions:\n'
+        '- {"action":"set_lane","lane":"drums"|"bass"|"chords"|"arp"|"perc"|"fx","active":true|false,"timbre":"synth"|"flamenco"|"oud"|"piano"|"rhodes"|"strings"|"brass","label":"Syncopated Sub","steps":[16 ints],"notes":[16 ints]}\n'
         '- {"action":"set_genre","genre":"deep_house"|"disco"|"afrohouse"|"organic_house"|"techno"}\n'
         '- {"action":"set_bpm","bpm":85..155}\n'
         '- {"action":"set_key","key":"Am"|"Fm"|"Dm"|"Cm"}\n'
-        '- {"action":"set_lane","lane":"drums"|"bass"|"chords"|"arp"|"perc"|"fx","active":true|false,"pattern":0..5,"timbre":"synth"|"flamenco"|"oud"|"strings"|"brass"}\n'
         '- {"action":"solo_lanes","lanes":[...]}\n'
         '- {"action":"breakdown","bars":2..8}\n'
         '- {"action":"drop"}\n'
@@ -231,12 +288,12 @@ def compile_composer_intent(transcript: str, state: dict | None = None) -> dict:
     )
     payload = {
         'model': os.environ.get('DEEPSEEK_MODEL', 'deepseek-chat'),
-        'temperature': 0.2,
-        'max_tokens': 300,
+        'temperature': 0.55 if wants_creative else 0.15,
+        'max_tokens': 420,
         'response_format': {'type': 'json_object'},
         'messages': [
             {'role': 'system', 'content': sys_prompt},
-            {'role': 'user', 'content': f'Current state: {json.dumps(state or {})}\nCommand: {transcript}'},
+            {'role': 'user', 'content': f'Current state: {json.dumps(state or {})}\nCommand: {raw}'},
         ],
     }
     try:
@@ -250,17 +307,19 @@ def compile_composer_intent(transcript: str, state: dict | None = None) -> dict:
             data = json.loads(resp.read().decode('utf-8'))
         content = data['choices'][0]['message']['content']
         llm = json.loads(content)
-        acts = llm.get('actions')
-        if isinstance(acts, list) and acts:
-            return {
-                'event': 'voice.prompt',
-                'ts': round(time.time(), 2),
-                'transcript': transcript.strip(),
-                'quantize': llm.get('quantize', 'next_bar'),
-                'actions': acts[:8],
-                'summary': str(llm.get('summary') or 'AI conductor cue queued')[:140],
-                'engine': 'deepseek',
-            }
+        raw_acts = llm.get('actions')
+        if isinstance(raw_acts, list) and raw_acts:
+            acts = [a for a in (_sanitize_custom_action(x) for x in raw_acts[:6]) if a]
+            if acts:
+                return {
+                    'event': 'voice.prompt',
+                    'ts': round(time.time(), 2),
+                    'transcript': raw,
+                    'quantize': llm.get('quantize', 'next_bar'),
+                    'actions': acts,
+                    'summary': str(llm.get('summary') or 'AI conductor cue queued')[:140],
+                    'engine': 'deepseek',
+                }
     except Exception:
         pass
     return parsed

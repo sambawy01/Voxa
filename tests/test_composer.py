@@ -74,6 +74,11 @@ class ComposerIntentParserTest(unittest.TestCase):
             piano['actions'],
         )
 
+        # Voice-to-text homophone: "baseline" must match ONLY bass and never touch chords/other lanes
+        baseline = composer_intent.parse_rule_intent('add a baseline')
+        self.assertEqual(baseline['engine'], 'rules')
+        self.assertEqual(baseline['actions'], [{'action': 'set_lane', 'lane': 'bass', 'active': True}])
+
     def test_filter_reverb_world_and_transport(self):
         filt = composer_intent.parse_rule_intent('Close the filter underwater and add more reverb')
         self.assertEqual(filt['quantize'], 'immediate')

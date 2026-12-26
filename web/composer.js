@@ -71,11 +71,11 @@
   ];
 
   const GENRE_PRESETS = {
-    deep_house:    { bpm: 123, key: 'Am', world: 'obsidian', lanes: { drums: [true,0],  bass: [true,0],  chords: [true,4], arp: [true,4],  perc: [true,0],  fx: [false,0] } },
-    disco:         { bpm: 122, key: 'Fm', world: 'disco',    lanes: { drums: [true,2],  bass: [true,1],  chords: [true,2], arp: [true,0],  perc: [true,2],  fx: [true,1]  } },
-    afrohouse:     { bpm: 120, key: 'Dm', world: 'obsidian', lanes: { drums: [true,1],  bass: [true,2],  chords: [true,1], arp: [true,3],  perc: [true,1],  fx: [false,2] } },
-    organic_house: { bpm: 118, key: 'Cm', world: 'obsidian', lanes: { drums: [true,1],  bass: [true,3],  chords: [true,1], arp: [true,2],  perc: [true,1],  fx: [true,2]  } },
-    techno:        { bpm: 128, key: 'Am', world: 'minimal',  lanes: { drums: [true,0],  bass: [true,0],  chords: [false,0],arp: [true,1],  perc: [true,0],  fx: [true,0]  } },
+    deep_house:    { bpm: 123, key: 'Am', world: 'obsidian', lanes: { drums: [true,0],  bass: [false,0], chords: [false,4], arp: [false,4], perc: [true,0],  fx: [false,0] } },
+    disco:         { bpm: 122, key: 'Fm', world: 'disco',    lanes: { drums: [true,2],  bass: [true,1],  chords: [true,2],  arp: [true,0],  perc: [true,2],  fx: [true,1]  } },
+    afrohouse:     { bpm: 120, key: 'Dm', world: 'obsidian', lanes: { drums: [true,1],  bass: [true,2],  chords: [true,1],  arp: [true,3],  perc: [true,1],  fx: [false,2] } },
+    organic_house: { bpm: 118, key: 'Cm', world: 'obsidian', lanes: { drums: [true,1],  bass: [true,3],  chords: [true,1],  arp: [true,2],  perc: [true,1],  fx: [true,2]  } },
+    techno:        { bpm: 128, key: 'Am', world: 'minimal',  lanes: { drums: [true,0],  bass: [true,0],  chords: [false,0], arp: [true,1],  perc: [true,0],  fx: [true,0]  } },
   };
 
   // ── Studio State ────────────────────────────────────────────────────────────
@@ -672,9 +672,14 @@
       });
     }
 
+    const swingTime = time + (stepIdx % 2 === 1 ? sd * 0.11 : 0);
+    const isTurnaround = (barIdx % 4 === 3) && stepIdx >= 12;
+
     state.lanes.forEach((lane, laneIdx) => {
       if (!isLaneAudible(lane)) return;
-      const val = lane.steps[stepIdx];
+      let val = lane.steps[stepIdx];
+      // Subtle Bar-4 turnaround ghost pickup on drums
+      if (!val && isTurnaround && lane.id === 'drums' && stepIdx === 14) val = 1;
       if (!val) return;
 
       // Spawn 3D flying block on this lane's highway!
@@ -682,36 +687,45 @@
 
       if (lane.stemBuffer) return; // Audio stem handles sound on Beat 1
 
+      const human = 0.93 + Math.random() * 0.14;
+      const t = stepIdx % 4 === 0 ? time : swingTime;
+
       if (lane.id === 'drums') {
         if (val === 2 || val === 3) {
-          if (!muteLocal) trigKick(time, lane.volume);
+          if (!muteLocal) trigKick(t, lane.volume * human);
           sendMidiNote(lane.ch, 36, 115, 110);
         }
         if (val === 3 || val === 1) {
-          if (!muteLocal) trigClap(time, lane.volume * (val === 3 ? 1.0 : 0.55));
+          if (!muteLocal) trigClap(t, lane.volume * human * (val === 3 ? 1.0 : 0.45));
           sendMidiNote(lane.ch, val === 3 ? 39 : 37, 100, 90);
         }
       } else if (lane.id === 'bass') {
-        const off = lane.notes[stepIdx] ?? 0;
+        let off = lane.notes[stepIdx] ?? 0;
+        if (isTurnaround && stepIdx >= 14) off += 12; // Bar-4 octave turnaround lift
         const note = keyInfo.root + off;
-        if (!muteLocal) trigBass(time, note, lane.volume, sd * 1.7);
+        if (!muteLocal) trigBass(t, note, lane.volume * human, sd * (val >= 2 ? 2.1 : 1.55));
         sendMidiNote(lane.ch, note, 108, Math.round(sd * 1500));
       } else if (lane.id === 'chords') {
-        const notes = [chordRoot, chordRoot + 3, chordRoot + 7, chordRoot + 10];
+        // Alternate warm inversions on bars 2 & 4 so harmony breathes
+        const inv = barIdx % 2 === 1;
+        const notes = inv
+          ? [chordRoot + 3, chordRoot + 7, chordRoot + 10, chordRoot + 12]
+          : [chordRoot, chordRoot + 3, chordRoot + 7, chordRoot + 10];
         const dur = lane.patternIdx === 1 ? sd * 14 : sd * 3.5;
-        if (!muteLocal) trigChords(time, notes, lane.volume, dur, lane.timbre || 'rhodes');
+        if (!muteLocal) trigChords(t, notes, lane.volume * human, dur, lane.timbre || 'rhodes');
         notes.forEach((n) => sendMidiNote(lane.ch, n, 88, Math.round(dur * 900)));
       } else if (lane.id === 'arp') {
-        const off = lane.notes[stepIdx] ?? keyInfo.scale[stepIdx % keyInfo.scale.length];
+        let off = lane.notes[stepIdx] ?? keyInfo.scale[stepIdx % keyInfo.scale.length];
+        if (barIdx % 4 === 2 && stepIdx % 4 === 0) off += 5; // Bar-3 melodic lift
         const note = keyInfo.root + 24 + off;
-        if (!muteLocal) trigArp(time, note, lane.volume, sd * 0.9, lane.timbre || 'synth', val);
+        if (!muteLocal) trigArp(t, note, lane.volume * human, sd * 0.9, lane.timbre || 'synth', val);
         const midiOutNote = (lane.timbre === 'flamenco' || lane.timbre === 'oud') ? note - 12 : note;
         sendMidiNote(lane.ch, midiOutNote, 95, Math.round(sd * 800));
       } else if (lane.id === 'perc') {
-        if (!muteLocal) trigHat(time, lane.volume, val === 2);
+        if (!muteLocal) trigHat(t, lane.volume * human * (stepIdx % 2 === 1 ? 0.8 : 1.0), val === 2);
         sendMidiNote(lane.ch, val === 2 ? 46 : 42, 92, 60);
       } else if (lane.id === 'fx') {
-        if (!muteLocal) trigFx(time, lane.volume, lane.patternIdx);
+        if (!muteLocal) trigFx(t, lane.volume, lane.patternIdx);
         sendMidiNote(lane.ch, 60 + lane.patternIdx, 90, 400);
       }
     });
@@ -823,7 +837,35 @@
         }
         if (typeof a.pattern === 'number') setLanePattern(l, a.pattern);
         if (typeof a.timbre === 'string' && a.timbre) l.timbre = a.timbre;
+        if (Array.isArray(a.steps) && a.steps.length === 16) {
+          l.steps = a.steps.map((v) => Math.max(0, Math.min(3, Number(v) || 0)));
+        }
+        if (Array.isArray(a.notes) && a.notes.length === 16) {
+          l.notes = a.notes.map((v) => Math.max(-12, Math.min(24, Number(v) || 0)));
+        }
         if (l.timbre === 'piano') { ensureAudio(); ensureSalamanderLoaded(); }
+        break;
+      }
+      case 'mutate_lane': {
+        const l = laneById(a.lane);
+        if (!l) break;
+        l.active = true;
+        state.lanes.forEach((x) => { x.solo = false; });
+        const scale = l.timbre === 'flamenco' || l.timbre === 'oud'
+          ? [0, 1, 4, 5, 7, 8, 10, 12]
+          : [0, 2, 3, 5, 7, 8, 10, 12];
+        const nextSteps = new Array(16).fill(0);
+        const nextNotes = new Array(16).fill(0);
+        const density = l.id === 'bass' ? 0.38 : l.id === 'chords' ? 0.25 : 0.45;
+        for (let i = 0; i < 16; i++) {
+          const anchor = (i === 0) || (i === 6) || (i === 10);
+          if (anchor || Math.random() < density) {
+            nextSteps[i] = (i % 4 === 0 && l.timbre === 'flamenco') ? 2 : 1;
+            nextNotes[i] = scale[Math.floor(Math.random() * scale.length)];
+          }
+        }
+        l.steps = nextSteps;
+        l.notes = nextNotes;
         break;
       }
       case 'solo_lanes': {
